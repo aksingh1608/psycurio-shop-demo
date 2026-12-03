@@ -120,7 +120,9 @@ Ways I would extend this demo toward PsyCurio's domain, given more time:
 ## Credits
 
 - Character and animations: [Mixamo](https://www.mixamo.com) (Adobe)
-- Sound effects: [freesound.org](https://freesound.org) — 
+- Sound effects ([freesound.org](https://freesound.org)):
+  - `Assets/Audio/Pop Clip.wav`: TODO(Aryan): author, link, license
+  - `Assets/Audio/Whoosh Clip.mp3`: TODO(Aryan): author, link, license
 - Built with Unity 6.3 LTS & Universal Render Pipeline
 
 ---
