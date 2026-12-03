@@ -125,4 +125,4 @@ Ways I would extend this demo toward PsyCurio's domain, given more time:
 
 ---
 
-**Aryan Kumar Singh (AK)** · [GitHub](https://github.com/aksingh1608) · [Portfolio](https://bewithaksingh.com)
+**Aryan Kumar Singh (AK)** · [GitHub](https://github.com/aksingh1608) · [Portfolio](https://aryankumarsingh.dev)
