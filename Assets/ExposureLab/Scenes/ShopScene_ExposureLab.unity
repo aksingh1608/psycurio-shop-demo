@@ -157,6 +157,7 @@ MonoBehaviour:
   - {fileID: 2800000, guid: 419580c9da19cb126a54bb49fe44383e, type: 3}
   - {fileID: 2800000, guid: 2716d9d359ea968fb8457b6be8adaef4, type: 3}
   - {fileID: 2800000, guid: 0f4baa9965cb20c2196ad1026763a393, type: 3}
+  aiModel: claude-haiku-5-5
   rules: {fileID: 11400000, guid: 3f7e3992c1031f27eb4cc3cebe25ca75, type: 2}
 --- !u!4 &188607699
 Transform:

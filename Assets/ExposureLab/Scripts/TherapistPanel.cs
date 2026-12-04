@@ -36,6 +36,8 @@ namespace PsyCurio.ExposureLab
         private readonly List<Button> mannerButtons = new();
         private readonly List<Button> timerButtons = new();
         private TextMeshProUGUI sudsStatus;
+        private Button aiToggle;
+        private TextMeshProUGUI optionsStatus;
         private Image suggestionBox;
         private TextMeshProUGUI suggestionText;
         private Button applyButton;
@@ -58,6 +60,8 @@ namespace PsyCurio.ExposureLab
             RefreshMannerButtons();
             module.SudsSchedule.Changed += RefreshSuds;
             module.Assistant.Changed += RefreshSuggestion;
+            module.Dialogue.Changed += RefreshOptions;
+            RefreshOptions();
             module.StressorsChanged += () => { RefreshQueueButtons(); RefreshMannerButtons(); };
             RefreshSuggestion();
             RefreshSuds();
@@ -119,6 +123,17 @@ namespace PsyCurio.ExposureLab
             sudsStatus.text = module.SudsSchedule.IsPending
                 ? "<color=#E3B341>Waiting for a calm moment to ask...</color>"
                 : interval > 0 ? $"Asks every {interval / 60} min at a calm moment." : "Asked after each purchase.";
+        }
+
+        private void RefreshOptions()
+        {
+            DialogueDirector d = module.Dialogue;
+            RuntimeUi.SetButtonLabel(aiToggle, d.Enabled ? "AI dialogue: ON" : "AI dialogue: OFF");
+            aiToggle.image.color = d.Enabled ? Teal : SlateLight;
+            aiToggle.interactable = d.Available;
+            optionsStatus.text = !d.Available
+                ? "No API key found, using scripted lines."
+                : d.Enabled ? $"Small talk from {d.Model}; prices stay scripted." : "Scripted lines. AI sends only shop state.";
         }
 
         private void RefreshSuggestion()
@@ -196,19 +211,19 @@ namespace PsyCurio.ExposureLab
 
             content = RuntimeUi.Rect("Content", panel);
             RuntimeUi.Stretch(content, 0, 6, 0, 0);
-            RuntimeUi.VerticalLayout(content, 22, 6);
+            RuntimeUi.VerticalLayout(content, 20, 5);
 
             Heading("THERAPIST CONTROLS", 28, Teal);
-            Para("Operator view. In VR this would run on the therapist's screen.", 17, TextMuted, 24);
-            sessionInfo = Para("", 17, TextMuted, 24);
+            Para("Operator view (the therapist's screen in VR).", 16, TextMuted, 22);
+            sessionInfo = Para("", 16, TextMuted, 22);
 
             Section("Live");
-            liveInfo = Para("", 20, TextMain, 78);
+            liveInfo = Para("", 19, TextMain, 70);
 
             Section("SUDS");
-            RectTransform askRow = Row(48);
+            RectTransform askRow = Row(42);
             RuntimeUi.MakeButton("AskSuds", askRow, "Ask SUDS now", 20, Teal, Color.white, () => module.SudsSchedule.RequestNow());
-            RectTransform tRow = Row(40);
+            RectTransform tRow = Row(36);
             var timerLabel = RuntimeUi.Label("TimerLabel", tRow, "Timer", 17, TextMuted);
             RuntimeUi.Size(timerLabel, -1, 60).flexibleWidth = 0;
             foreach (int seconds in SudsScheduler.IntervalChoices)
@@ -221,16 +236,16 @@ namespace PsyCurio.ExposureLab
 
             Section("Suggestion");
             suggestionBox = RuntimeUi.Panel("SuggestionBox", content, SlateLight, false);
-            RuntimeUi.Size(suggestionBox, 74);
+            RuntimeUi.Size(suggestionBox, 64);
             suggestionText = RuntimeUi.Label("SuggestionText", suggestionBox.transform, "", 17, TextMuted);
             RuntimeUi.Stretch(suggestionText.rectTransform, 10, 10, 6, 6);
-            RectTransform gRow = Row(44);
+            RectTransform gRow = Row(40);
             applyButton = RuntimeUi.MakeButton("Apply", gRow, "Apply", 19, Amber, Slate, () => module.Assistant.Apply());
             dismissButton = RuntimeUi.MakeButton("Dismiss", gRow, "Dismiss", 19, SlateLight, TextMain, () => module.Assistant.Dismiss());
             Para("Suggestions only. Nothing changes until you apply it.", 15, TextMuted, 20);
 
             Section("Queue pressure");
-            RectTransform qRow = Row(52);
+            RectTransform qRow = Row(44);
             for (int i = 0; i <= QueueController.MaxCustomers; i++)
             {
                 int level = i;
@@ -240,7 +255,7 @@ namespace PsyCurio.ExposureLab
             }
 
             Section("Shopkeeper manner");
-            RectTransform mRow = Row(48);
+            RectTransform mRow = Row(42);
             foreach (ShopkeeperManner manner in Manners)
             {
                 ShopkeeperManner m = manner;
@@ -248,11 +263,17 @@ namespace PsyCurio.ExposureLab
                     () => SetManner(m)));
             }
 
+            Section("Options");
+            RectTransform oRow = Row(40);
+            aiToggle = RuntimeUi.MakeButton("AiDialogue", oRow, "AI dialogue: OFF", 18, SlateLight, TextMain,
+                () => module.Dialogue.SetEnabled(!module.Dialogue.Enabled));
+            optionsStatus = Para("", 15, TextMuted, 20);
+
             Section("Session");
-            RectTransform sRow = Row(52);
+            RectTransform sRow = Row(46);
             RuntimeUi.MakeButton("EndSession", sRow, "End session", 24, Danger, Color.white, EndSession);
             RuntimeUi.MakeButton("NewSession", sRow, "New session", 24, SlateLight, TextMain, NewSession);
-            statusLine = Para("Session running. Logging to CSV on end.", 16, TextMuted, 56);
+            statusLine = Para("Session running. Logging to CSV on end.", 15, TextMuted, 40);
         }
 
         // Layout helpers -------------------------------------------------------
@@ -269,7 +290,7 @@ namespace PsyCurio.ExposureLab
             RuntimeUi.Size(spacer, 2);
             var t = RuntimeUi.Label("Section", content, title.ToUpperInvariant(), 18, Teal,
                 TextAlignmentOptions.Left, FontStyles.Bold);
-            RuntimeUi.Size(t, 24);
+            RuntimeUi.Size(t, 22);
         }
 
         private TextMeshProUGUI Para(string text, float size, Color color, float height)

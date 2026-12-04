@@ -1,4 +1,5 @@
 using System.Collections;
+using PsyCurio.Shop;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -24,6 +25,10 @@ namespace PsyCurio.ExposureLab
         [UnityEngine.Tooltip("Body textures for the queue customers (clothing recoloured), one per customer.")]
         [SerializeField] private Texture2D[] customerOutfits;
 
+        [Header("AI dialogue (optional, off by default)")]
+        [UnityEngine.Tooltip("Anthropic model for the shopkeeper's small talk. The API key comes from the ANTHROPIC_API_KEY environment variable or ~/.config/psycurio-shop/anthropic_key, never from the project.")]
+        [SerializeField] private string aiModel = AnthropicDialogueProvider.DefaultModel;
+
         [Header("Graded exposure")]
         [UnityEngine.Tooltip("Thresholds and ladder for the suggestions (placeholder defaults, not clinically validated).")]
         [SerializeField] private ExposureRules rules;
@@ -46,6 +51,7 @@ namespace PsyCurio.ExposureLab
         public SudsPrompt Suds { get; private set; }
         public SudsScheduler SudsSchedule { get; private set; }
         public ExposureAssistant Assistant { get; private set; }
+        public DialogueDirector Dialogue { get; private set; }
         /// <summary>Chart of the last ended session and its PNG path (null if not written).</summary>
         public Texture2D LastChart { get; private set; }
         public string LastChartPath { get; private set; }
@@ -113,6 +119,9 @@ namespace PsyCurio.ExposureLab
             SudsSchedule = gameObject.AddComponent<SudsScheduler>();
             SudsSchedule.Init(this);
 
+            Dialogue = gameObject.AddComponent<DialogueDirector>();
+            Dialogue.Init(this, aiModel);
+
             Assistant = gameObject.AddComponent<ExposureAssistant>();
             Assistant.Init(this);
 
@@ -164,9 +173,17 @@ namespace PsyCurio.ExposureLab
         public void SetManner(ShopkeeperManner manner)
         {
             Manner = manner;
-            if (Shop != null && Shop.Shopkeeper != null) Shop.Shopkeeper.Lines = MannerLines.For(manner);
+            ApplyLines();
             if (Logger != null) Logger.SetStressor(SessionLogger.MannerStressor, manner.ToString());
             StressorsChanged?.Invoke();
+        }
+
+        /// <summary>Gives the shopkeeper the manner's lines, with AI lines where the dialogue has them.</summary>
+        public void ApplyLines()
+        {
+            if (Shop == null || Shop.Shopkeeper == null) return;
+            ShopkeeperLines scripted = MannerLines.For(Manner);
+            Shop.Shopkeeper.Lines = Dialogue != null ? Dialogue.Compose(scripted) : scripted;
         }
 
         /// <summary>Sets how many customers wait in line (0 to 3) and logs the change.</summary>

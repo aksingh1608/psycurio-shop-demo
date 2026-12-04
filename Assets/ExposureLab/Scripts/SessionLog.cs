@@ -22,7 +22,9 @@ namespace PsyCurio.ExposureLab
         SudsRequested,
         SuggestionShown,
         SuggestionApplied,
-        SuggestionDismissed
+        SuggestionDismissed,
+        ShopkeeperLine,
+        SettingChanged
     }
 
     /// <summary>One logged event. Time is seconds since the session started.</summary>
@@ -233,6 +235,13 @@ namespace PsyCurio.ExposureLab
                 throw new ArgumentException("Not a suggestion event.", nameof(type));
             Record(type, detail);
         }
+
+        /// <summary>Which kind of line the shopkeeper said and its source (ai or script); never the text.</summary>
+        public void LogShopkeeperLine(string kind, string source) =>
+            Record(SessionEventType.ShopkeeperLine, $"kind={kind};source={source}");
+
+        /// <summary>A lab option changed, e.g. ai_dialogue=on.</summary>
+        public void LogSetting(string name, string value) => Record(SessionEventType.SettingChanged, $"{name}={value}");
 
         public string ToCsv()
         {
