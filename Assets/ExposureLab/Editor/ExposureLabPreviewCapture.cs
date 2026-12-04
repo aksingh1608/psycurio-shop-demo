@@ -64,7 +64,10 @@ namespace PsyCurio.ExposureLab.EditorTools
                 // 3. Summary of a sample session (fixed clock and ID, so the image is reproducible).
                 // A neutral path: the real one would show this machine's user and folders in the image.
                 SessionLog sample = SampleSession();
-                module.Summary.Show(sample, $"[persistentDataPath]/sessions/session_{sample.SessionId}.csv", null);
+                Texture2D chart = SessionChart.Render(SessionChartData.From(sample, module.Rules));
+                string folder = "[persistentDataPath]/sessions";
+                module.Summary.Show(sample, $"{folder}/session_{sample.SessionId}.csv", chart,
+                    $"{folder}/session_{sample.SessionId}_chart.png", null, null);
                 PreviewCapture.RenderPosed(main, Path.Combine(OutFolder, "summary.png"));
 
                 Debug.Log($"[ExposureLabPreviewCapture] Wrote screens to {Path.GetFullPath(OutFolder)}");
@@ -84,25 +87,41 @@ namespace PsyCurio.ExposureLab.EditorTools
         {
             double now = 0;
             var log = new SessionLog(() => now, "3f2a9c1e5b7d4e0f8a6c2b9d1e4f7a3c");
-            log.SetInitialStressor(SessionLogger.QueueStressor, "0");
+            log.SetInitialStressor(SessionLogger.QueueStressor, "1");
             log.SetInitialStressor(SessionLogger.MannerStressor, "Friendly");
             log.Start();
 
             var cart = new Cart();
             cart.CheckoutConfirmed += log.LogCheckoutConfirmed;
             void Add(string name, decimal price) { now += 4.2; cart.TryAdd(name, price); log.LogItemAdded(name, price); }
+            void Buy(double hesitation, int suds)
+            {
+                now += hesitation; cart.BeginCheckout(); log.LogCheckoutOpened(cart.Count);
+                now += 2.0; cart.Confirm();
+                now += 5.0; log.LogSuds(suds, "checkout");
+            }
+            void Step(string queue, string manner)
+            {
+                now += 4; log.LogSuggestion(SessionEventType.SuggestionShown, "sample");
+                now += 6; log.LogSuggestion(SessionEventType.SuggestionApplied, "sample");
+                if (queue != null) log.LogStressor(SessionLogger.QueueStressor, queue);
+                if (manner != null) log.LogStressor(SessionLogger.MannerStressor, manner);
+            }
 
-            Add("Apple", 1.50m); Add("Bottle", 2.20m);
-            now += 6.8; cart.BeginCheckout(); log.LogCheckoutOpened(cart.Count);
-            now += 2.0; cart.Confirm();
-            now += 5.0; log.LogSuds(30);
-
-            now += 20; log.LogStressor(SessionLogger.QueueStressor, "3");
-            now += 3; log.LogStressor(SessionLogger.MannerStressor, "Impatient");
-            Add("Box", 4.00m); Add("Can", 0.90m); Add("Can", 0.90m);
-            now += 11.5; cart.BeginCheckout(); log.LogCheckoutOpened(cart.Count);
-            now += 2.0; cart.Confirm();
-            now += 6.0; log.LogSuds(65);
+            Add("Apple", 1.50m); Buy(6.8, 25);
+            now += 20; log.LogSuds(20, "therapist");
+            now += 25; log.LogSuds(15, "timer");
+            Step("2", null);
+            Add("Bottle", 2.20m); Add("Can", 0.90m); Buy(9.5, 35);
+            now += 30; log.LogSuds(25, "timer");
+            now += 30; log.LogSuds(20, "timer");
+            now += 25; log.LogSuds(15, "therapist");
+            Step("3", null);
+            Add("Box", 4.00m); Buy(14.0, 55);
+            now += 30; log.LogSuds(75, "timer");
+            now += 4; log.LogSuggestion(SessionEventType.SuggestionShown, "sample");
+            now += 8; log.LogSuggestion(SessionEventType.SuggestionDismissed, "sample");
+            now += 40; log.LogSuds(50, "timer");
             now += 9.0; log.End();
             return log;
         }

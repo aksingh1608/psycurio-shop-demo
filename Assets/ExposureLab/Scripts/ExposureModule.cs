@@ -46,6 +46,9 @@ namespace PsyCurio.ExposureLab
         public SudsPrompt Suds { get; private set; }
         public SudsScheduler SudsSchedule { get; private set; }
         public ExposureAssistant Assistant { get; private set; }
+        /// <summary>Chart of the last ended session and its PNG path (null if not written).</summary>
+        public Texture2D LastChart { get; private set; }
+        public string LastChartPath { get; private set; }
 
         /// <summary>Queue length or shopkeeper manner changed (by the therapist or an applied suggestion).</summary>
         public event System.Action StressorsChanged;
@@ -93,6 +96,7 @@ namespace PsyCurio.ExposureLab
 
             Logger = gameObject.AddComponent<SessionLogger>();
             Logger.Bind(Shop);
+            Logger.SessionEnded += SaveChart;
 
             Queue = gameObject.AddComponent<QueueController>();
             if (Shop.Shopkeeper != null)
@@ -117,7 +121,8 @@ namespace PsyCurio.ExposureLab
 
             Summary = gameObject.AddComponent<SessionSummary>();
             Summary.EnsureBuilt();
-            Panel.EndSessionPressed += (log, csvPath) => Summary.Show(log, csvPath, StartNewSession);
+            Panel.EndSessionPressed += (log, csvPath) =>
+                Summary.Show(log, csvPath, LastChart, LastChartPath, null, StartNewSession);
 
             ClickManager.WorldInputBlocked = BlocksWorldInput.IsPointerOverBlockingUi;
         }
@@ -136,6 +141,23 @@ namespace PsyCurio.ExposureLab
                 Logger.RecordSuds(rating, "checkout");
                 proceed();
             });
+        }
+
+        /// <summary>Renders the chart of an ended session and saves it as a PNG next to its CSV.</summary>
+        private void SaveChart(SessionLog log, string csvPath)
+        {
+            if (LastChart != null) Destroy(LastChart);
+            LastChart = SessionChart.Render(SessionChartData.From(log, Rules));
+            LastChartPath = null;
+            if (csvPath == null) return;
+            try
+            {
+                LastChartPath = SessionChart.SavePng(LastChart, System.IO.Path.GetDirectoryName(csvPath), log.SessionId);
+            }
+            catch (System.Exception e)
+            {
+                Debug.LogError($"[ExposureModule] Could not write the session chart: {e.Message}");
+            }
         }
 
         /// <summary>Gives the shopkeeper the lines of a manner and logs the change.</summary>
