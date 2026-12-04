@@ -53,6 +53,7 @@ namespace PsyCurio.ExposureLab
         public ExposureAssistant Assistant { get; private set; }
         public DialogueDirector Dialogue { get; private set; }
         public AttentionTracker Attention { get; private set; }
+        public SpokenLines Voice { get; private set; }
         public Vector3[] QueueSpots => queueSpots;
         /// <summary>Chart of the last ended session and its PNG path (null if not written).</summary>
         public Texture2D LastChart { get; private set; }
@@ -123,6 +124,9 @@ namespace PsyCurio.ExposureLab
 
             Dialogue = gameObject.AddComponent<DialogueDirector>();
             Dialogue.Init(this, aiModel);
+
+            Voice = gameObject.AddComponent<SpokenLines>();
+            Voice.Init(this);
 
             Attention = gameObject.AddComponent<AttentionTracker>();
             Attention.Init(this);

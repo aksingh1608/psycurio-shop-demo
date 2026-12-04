@@ -37,6 +37,7 @@ namespace PsyCurio.ExposureLab
         private readonly List<Button> timerButtons = new();
         private TextMeshProUGUI sudsStatus;
         private Button aiToggle;
+        private Button voiceToggle;
         private TextMeshProUGUI optionsStatus;
         private Image suggestionBox;
         private TextMeshProUGUI suggestionText;
@@ -61,6 +62,7 @@ namespace PsyCurio.ExposureLab
             module.SudsSchedule.Changed += RefreshSuds;
             module.Assistant.Changed += RefreshSuggestion;
             module.Dialogue.Changed += RefreshOptions;
+            module.Voice.Changed += RefreshOptions;
             RefreshOptions();
             module.StressorsChanged += () => { RefreshQueueButtons(); RefreshMannerButtons(); };
             RefreshSuggestion();
@@ -131,9 +133,13 @@ namespace PsyCurio.ExposureLab
             RuntimeUi.SetButtonLabel(aiToggle, d.Enabled ? "AI dialogue: ON" : "AI dialogue: OFF");
             aiToggle.image.color = d.Enabled ? Teal : SlateLight;
             aiToggle.interactable = d.Available;
-            optionsStatus.text = !d.Available
-                ? "No API key found, using scripted lines."
-                : d.Enabled ? $"Small talk from {d.Model}; prices stay scripted." : "Scripted lines. AI sends only shop state.";
+            SpokenLines v = module.Voice;
+            RuntimeUi.SetButtonLabel(voiceToggle, v.Enabled ? "Voice: ON" : "Voice: OFF");
+            voiceToggle.image.color = v.Enabled ? Teal : SlateLight;
+            voiceToggle.interactable = v.Available;
+            string ai = !d.Available ? "No API key found, using scripted lines."
+                : d.Enabled ? $"AI small talk ({d.Model}), prices scripted." : "AI off: scripted lines.";
+            optionsStatus.text = ai + (v.Available ? "" : "  No voice found.");
         }
 
         private void RefreshSuggestion()
@@ -267,6 +273,8 @@ namespace PsyCurio.ExposureLab
             RectTransform oRow = Row(40);
             aiToggle = RuntimeUi.MakeButton("AiDialogue", oRow, "AI dialogue: OFF", 18, SlateLight, TextMain,
                 () => module.Dialogue.SetEnabled(!module.Dialogue.Enabled));
+            voiceToggle = RuntimeUi.MakeButton("Voice", oRow, "Voice: OFF", 18, SlateLight, TextMain,
+                () => module.Voice.SetEnabled(!module.Voice.Enabled));
             optionsStatus = Para("", 15, TextMuted, 20);
 
             Section("Session");
