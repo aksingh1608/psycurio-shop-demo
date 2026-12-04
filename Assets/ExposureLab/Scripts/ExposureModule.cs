@@ -39,6 +39,7 @@ namespace PsyCurio.ExposureLab
         public SudsPrompt Suds { get; private set; }
         public QueueController Queue { get; private set; }
         public TherapistPanel Panel { get; private set; }
+        public SessionSummary Summary { get; private set; }
         public ShopManager Shop { get; private set; }
         public ShopkeeperManner Manner { get; private set; } = ShopkeeperManner.Friendly;
 
@@ -96,6 +97,10 @@ namespace PsyCurio.ExposureLab
             Panel = gameObject.AddComponent<TherapistPanel>();
             Panel.Init(this);
 
+            Summary = gameObject.AddComponent<SessionSummary>();
+            Summary.EnsureBuilt();
+            Panel.EndSessionPressed += (log, csvPath) => Summary.Show(log, csvPath, StartNewSession);
+
             ClickManager.WorldInputBlocked = BlocksWorldInput.IsPointerOverBlockingUi;
         }
 
@@ -128,6 +133,7 @@ namespace PsyCurio.ExposureLab
         public void StartNewSession()
         {
             if (Suds != null && Suds.IsOpen) return;
+            if (Summary != null) Summary.Hide();
             if (Logger.IsRunning) Logger.EndSession();
             Shop.ClearCounterQuietly();
             if (Shop.Shopkeeper != null)

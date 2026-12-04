@@ -39,6 +39,9 @@ namespace PsyCurio.ExposureLab
 
         public bool IsOpen => panel != null && panel.gameObject.activeSelf;
 
+        /// <summary>Raised when the therapist presses "End session" (after the CSV is written).</summary>
+        public event Action<SessionLog, string> EndSessionPressed;
+
         public void Init(ExposureModule owner)
         {
             module = owner;
@@ -128,6 +131,7 @@ namespace PsyCurio.ExposureLab
             statusLine.text = path != null
                 ? "Session ended. CSV saved:\n<size=18>" + path + "</size>"
                 : "<color=#D9776F>Session ended, but the CSV could not be written (see Console).</color>";
+            EndSessionPressed?.Invoke(log, path);
         }
 
         private void NewSession()
