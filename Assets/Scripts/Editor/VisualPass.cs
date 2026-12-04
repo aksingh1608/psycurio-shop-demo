@@ -46,6 +46,7 @@ public static partial class VisualPass
         CameraComposition();
         SpeechBubbleFix();
         HintBar();
+        ShopButtons();
         ProductMeshes();
         SupermarketShelf();
         ShelfFiller();
@@ -60,6 +61,7 @@ public static partial class VisualPass
     static partial void CameraComposition();
     static partial void SpeechBubbleFix();
     static partial void HintBar();
+    static partial void ShopButtons();
     static partial void ProductMeshes();
     static partial void SupermarketShelf();
     static partial void ShelfFiller();

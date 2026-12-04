@@ -8,7 +8,8 @@ using UnityEngine.UI;
 /// The bubble is a world-space canvas sized in screen pixels: its bottom-right corner sits just
 /// left of the shopkeeper's head and a small tail points at her face; it grows upward with the
 /// text and turns with the camera (see SpeechBubble.LateUpdate), so it always reads square.
-/// The hint bar gets a dark backing strip that stops short of the Checkout/Reset column.
+/// The hint bar gets a dark backing strip that stops short of the Checkout/Reset column, and
+/// the shop buttons get primary and secondary styles.
 /// </summary>
 public static partial class VisualPass
 {
@@ -166,6 +167,62 @@ public static partial class VisualPass
         if (root == null || !PrefabUtility.IsPrefabAssetMissing(root)) return;
         PrefabUtility.UnpackPrefabInstance(root, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
         Debug.Log($"[VisualPass] Unpacked missing prefab instance {root.name}");
+    }
+
+    // Shop buttons: Checkout (also "Yes, pack it up!") is primary, Reset Counter secondary.
+    private static readonly Color PrimaryFill = new(0.04f, 0.45f, 0.24f, 1f);   // store green, as the aisle signs
+    private static readonly Color SecondaryFill = new(0.97f, 0.97f, 0.96f, 1f);
+    private static readonly Color ButtonInk = new(0.10f, 0.12f, 0.14f, 1f);
+
+    static partial void ShopButtons()
+    {
+        StyleButton(FindInScene("CheckoutButton"), PrimaryFill, Color.white, FontStyles.Bold, null);
+        StyleButton(FindInScene("Reset Counter"), SecondaryFill, ButtonInk, FontStyles.Normal, ButtonInk);
+    }
+
+    /// <summary>Colours and text only; size and position stay as they are.</summary>
+    private static void StyleButton(GameObject go, Color fill, Color ink, FontStyles style, Color? outline)
+    {
+        if (go == null || !go.TryGetComponent(out Button button) || !go.TryGetComponent(out Image img))
+        { Debug.LogWarning("[VisualPass] Shop button missing: " + (go != null ? go.name : "null")); return; }
+        img.sprite = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/UISprite.psd");
+        img.type = Image.Type.Sliced;
+        img.pixelsPerUnitMultiplier = 0.5f;
+        img.color = fill;
+        button.transition = Selectable.Transition.ColorTint;
+        ColorBlock c = button.colors;
+        c.normalColor = Color.white;
+        c.highlightedColor = new Color(0.90f, 0.90f, 0.90f, 1f);
+        c.selectedColor = Color.white;
+        c.pressedColor = new Color(0.78f, 0.78f, 0.78f, 1f);
+        c.disabledColor = new Color(0.6f, 0.6f, 0.6f, 0.6f);
+        c.colorMultiplier = 1f;
+        button.colors = c;
+
+        bool hasOutline = go.TryGetComponent(out Outline o);
+        if (outline.HasValue)
+        {
+            if (!hasOutline) o = go.AddComponent<Outline>();
+            o.effectColor = outline.Value;
+            o.effectDistance = new Vector2(2f, -2f);
+        }
+        else if (hasOutline) Object.DestroyImmediate(o);
+
+        TextMeshProUGUI label = go.GetComponentInChildren<TextMeshProUGUI>(true);
+        if (label != null)
+        {
+            label.color = ink;
+            label.fontStyle = style;
+            label.enableAutoSizing = true; // "Yes, pack it up!" is longer than "Checkout"
+            label.fontSizeMin = 16f;
+            label.fontSizeMax = 24f;
+            label.alignment = TextAlignmentOptions.Center;
+            label.margin = new Vector4(10f, 0f, 10f, 0f);
+            label.raycastTarget = false;
+            label.fontSharedMaterial = SolidTextMaterial(label.font);
+            EditorUtility.SetDirty(label);
+        }
+        EditorUtility.SetDirty(go);
     }
 
     private static void Border(GameObject go)
