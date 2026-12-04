@@ -52,6 +52,8 @@ namespace PsyCurio.ExposureLab
         public SudsScheduler SudsSchedule { get; private set; }
         public ExposureAssistant Assistant { get; private set; }
         public DialogueDirector Dialogue { get; private set; }
+        public AttentionTracker Attention { get; private set; }
+        public Vector3[] QueueSpots => queueSpots;
         /// <summary>Chart of the last ended session and its PNG path (null if not written).</summary>
         public Texture2D LastChart { get; private set; }
         public string LastChartPath { get; private set; }
@@ -122,6 +124,9 @@ namespace PsyCurio.ExposureLab
             Dialogue = gameObject.AddComponent<DialogueDirector>();
             Dialogue.Init(this, aiModel);
 
+            Attention = gameObject.AddComponent<AttentionTracker>();
+            Attention.Init(this);
+
             Assistant = gameObject.AddComponent<ExposureAssistant>();
             Assistant.Init(this);
 
@@ -131,7 +136,7 @@ namespace PsyCurio.ExposureLab
             Summary = gameObject.AddComponent<SessionSummary>();
             Summary.EnsureBuilt();
             Panel.EndSessionPressed += (log, csvPath) =>
-                Summary.Show(log, csvPath, LastChart, LastChartPath, null, StartNewSession);
+                Summary.Show(log, csvPath, LastChart, LastChartPath, AttentionNote(Attention.LastSession), StartNewSession);
 
             ClickManager.WorldInputBlocked = BlocksWorldInput.IsPointerOverBlockingUi;
         }
@@ -151,6 +156,11 @@ namespace PsyCurio.ExposureLab
                 proceed();
             });
         }
+
+        /// <summary>Summary text for the attention tally, with its exploratory label.</summary>
+        public static string AttentionNote(AttentionTally tally) =>
+            "\n<color=#2BB3A3><b>ATTENTION (HOVER TIME)</b></color>\n" + tally.Describe() +
+            $"\n<size=85%><i>{AttentionTally.Disclaimer}</i></size>";
 
         /// <summary>Renders the chart of an ended session and saves it as a PNG next to its CSV.</summary>
         private void SaveChart(SessionLog log, string csvPath)

@@ -67,7 +67,7 @@ namespace PsyCurio.ExposureLab.EditorTools
                 Texture2D chart = SessionChart.Render(SessionChartData.From(sample, module.Rules));
                 string folder = "[persistentDataPath]/sessions";
                 module.Summary.Show(sample, $"{folder}/session_{sample.SessionId}.csv", chart,
-                    $"{folder}/session_{sample.SessionId}_chart.png", null, null);
+                    $"{folder}/session_{sample.SessionId}_chart.png", ExposureModule.AttentionNote(SampleAttention()), null);
                 PreviewCapture.RenderPosed(main, Path.Combine(OutFolder, "summary.png"));
 
                 Debug.Log($"[ExposureLabPreviewCapture] Wrote screens to {Path.GetFullPath(OutFolder)}");
@@ -81,6 +81,17 @@ namespace PsyCurio.ExposureLab.EditorTools
                     if (go != null && go.name.StartsWith("QueueCustomer_")) Object.DestroyImmediate(go);
                 EditorSceneManager.OpenScene(scene.path, OpenSceneMode.Single); // discard every preview change
             }
+        }
+
+        private static AttentionTally SampleAttention()
+        {
+            var t = new AttentionTally();
+            t.Add(AttentionRegion.Shelf, 121);
+            t.Add(AttentionRegion.Counter, 64);
+            t.Add(AttentionRegion.Shopkeeper, 38);
+            t.Add(AttentionRegion.Queue, 47);
+            t.Add(AttentionRegion.Elsewhere, 39);
+            return t;
         }
 
         private static SessionLog SampleSession()

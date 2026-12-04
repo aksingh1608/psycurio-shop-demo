@@ -24,7 +24,8 @@ namespace PsyCurio.ExposureLab
         SuggestionApplied,
         SuggestionDismissed,
         ShopkeeperLine,
-        SettingChanged
+        SettingChanged,
+        AttentionDwell
     }
 
     /// <summary>One logged event. Time is seconds since the session started.</summary>
@@ -239,6 +240,9 @@ namespace PsyCurio.ExposureLab
         /// <summary>Which kind of line the shopkeeper said and its source (ai or script); never the text.</summary>
         public void LogShopkeeperLine(string kind, string source) =>
             Record(SessionEventType.ShopkeeperLine, $"kind={kind};source={source}");
+
+        /// <summary>Exploratory hover dwell time of one region (see AttentionTally.Detail).</summary>
+        public void LogAttention(string detail) => Record(SessionEventType.AttentionDwell, detail);
 
         /// <summary>A lab option changed, e.g. ai_dialogue=on.</summary>
         public void LogSetting(string name, string value) => Record(SessionEventType.SettingChanged, $"{name}={value}");

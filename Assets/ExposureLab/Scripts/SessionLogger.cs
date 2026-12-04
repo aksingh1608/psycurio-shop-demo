@@ -26,6 +26,8 @@ namespace PsyCurio.ExposureLab
         public static string SessionsFolder => Path.Combine(Application.persistentDataPath, "sessions");
 
         public event Action<SessionLog> SessionStarted;
+        /// <summary>The session is about to end: last chance to add events to its log.</summary>
+        public event Action<SessionLog> SessionEnding;
         /// <summary>Ended log and the CSV path (null if writing failed).</summary>
         public event Action<SessionLog, string> SessionEnded;
         public event Action<int> SudsRecorded;
@@ -69,6 +71,7 @@ namespace PsyCurio.ExposureLab
         public string EndSession()
         {
             if (Log == null || Log.HasEnded) return LastCsvPath;
+            SessionEnding?.Invoke(Log);
             Log.End();
             try
             {
