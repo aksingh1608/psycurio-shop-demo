@@ -46,11 +46,13 @@ public static partial class VisualPass
         SpeechBubbleFix();
         CameraComposition();
         PriceStrips();
+        CC0Materials();
     }
 
     // Each later step lives in its own file (VisualPass.<Step>.cs); missing steps are skipped.
     static partial void CameraComposition();
     static partial void PriceStrips();
+    static partial void CC0Materials();
 
     // Step 1.1: speech bubble -------------------------------------------------
 

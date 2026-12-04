@@ -36,6 +36,7 @@ public static class PreviewCapture
             PrepareBubble();
             PoseCharacters();
 
+            Render(main, "wide.png"); // warm-up: the first frame after posing has stale skinning
             Render(main, "wide.png");
 
             GameObject shelf = GameObject.Find("Shelf");
