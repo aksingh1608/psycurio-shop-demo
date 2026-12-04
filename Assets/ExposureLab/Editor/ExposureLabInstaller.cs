@@ -17,6 +17,7 @@ namespace PsyCurio.ExposureLab.EditorTools
     {
         public const string LabScenePath = "Assets/ExposureLab/Scenes/ShopScene_ExposureLab.unity";
         public const string OutfitFolder = "Assets/ExposureLab/Art/Characters";
+        public const string RulesPath = "Assets/ExposureLab/Settings/ExposureRules.asset";
         private const string RootName = "ExposureLab";
 
         [MenuItem("Tools/PsyCurio/Exposure Lab/Build Lab Scene")]
@@ -47,11 +48,25 @@ namespace PsyCurio.ExposureLab.EditorTools
             SerializedProperty prop = so.FindProperty("customerOutfits");
             prop.arraySize = outfits.Length;
             for (int i = 0; i < outfits.Length; i++) prop.GetArrayElementAtIndex(i).objectReferenceValue = outfits[i];
+            so.FindProperty("rules").objectReferenceValue = LoadOrCreateRules();
             so.ApplyModifiedPropertiesWithoutUndo();
 
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene, LabScenePath);
             Debug.Log("[ExposureLab] Lab scene saved: " + LabScenePath);
+        }
+
+        /// <summary>The rules asset; created with the placeholder defaults if missing, never overwritten,
+        /// so a therapist's own values survive a rebuild.</summary>
+        public static ExposureRules LoadOrCreateRules()
+        {
+            var rules = AssetDatabase.LoadAssetAtPath<ExposureRules>(RulesPath);
+            if (rules != null) return rules;
+            Directory.CreateDirectory(Path.GetDirectoryName(RulesPath));
+            rules = ScriptableObject.CreateInstance<ExposureRules>();
+            AssetDatabase.CreateAsset(rules, RulesPath);
+            AssetDatabase.SaveAssets();
+            return rules;
         }
 
         /// <summary>Outfit textures from Tools/characters/make_outfits.py, imported as 1024 px colour maps.</summary>

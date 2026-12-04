@@ -24,7 +24,14 @@ namespace PsyCurio.ExposureLab
         [UnityEngine.Tooltip("Body textures for the queue customers (clothing recoloured), one per customer.")]
         [SerializeField] private Texture2D[] customerOutfits;
 
+        [Header("Graded exposure")]
+        [UnityEngine.Tooltip("Thresholds and ladder for the suggestions (placeholder defaults, not clinically validated).")]
+        [SerializeField] private ExposureRules rules;
+
         public Texture2D[] CustomerOutfits => customerOutfits;
+
+        /// <summary>The suggestion rules from the ExposureRules asset, or the placeholder defaults.</summary>
+        public SuggestionRules Rules => rules != null ? rules.ToRules() : SuggestionRules.Default;
 
         /// <summary>Default waiting spots (also used by the editor preview renders).</summary>
         public static readonly Vector3[] DefaultQueueSpots =
