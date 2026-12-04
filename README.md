@@ -64,9 +64,19 @@ _Placeholder: what round 3 improved._
 
 ![Receipt view](docs/screens/core/wide_receipt.png)
 
-## Project structure
+## Part 2: Exposure Lab, beyond the brief
 
-_Placeholder: folder overview._
+_Placeholder: what the Exposure Lab is, how to open `Assets/ExposureLab/Scenes/ShopScene_ExposureLab.unity`, the therapist panel, SUDS, queue pressure, shopkeeper manner, session summary and CSV._
+
+![Therapist panel, queue pressure 3](docs/screens/exposure-lab/panel_queue3.png)
+
+![SUDS prompt](docs/screens/exposure-lab/suds.png)
+
+![Session summary](docs/screens/exposure-lab/summary.png)
+
+## Project structure and the dependency rule
+
+_Placeholder: folder overview (`Assets/Scripts`, `Assets/Tests`, `Assets/ExposureLab`), the rule that core never references the Exposure Lab, and the core extension points it uses._
 
 ## Tests, Android build, performance
 
