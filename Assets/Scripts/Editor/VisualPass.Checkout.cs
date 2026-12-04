@@ -26,7 +26,8 @@ public static partial class VisualPass
             Material m = LitMaterial("Register_Screen", new Color(0.02f, 0.08f, 0.07f), 0.85f);
             m.EnableKeyword("_EMISSION");
             m.SetColor("_EmissionColor", new Color(0.02f, 0.12f, 0.10f));
-            m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
+            // A nonzero GI flag keeps URP from stripping _EMISSION on reimport (realtime GI is off).
+            m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
             return m;
         }
     }
