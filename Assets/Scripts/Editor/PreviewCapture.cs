@@ -39,7 +39,7 @@ public static class PreviewCapture
             Render(main, "wide.png"); // warm-up: the first frame after posing has stale skinning
             Render(main, "wide.png");
 
-            GameObject shelf = GameObject.Find("Shelf");
+            GameObject shelf = GameObject.Find("Gondola") ?? GameObject.Find("Shelf");
             Bounds shelfBounds = BoundsOf(shelf);
             RenderFrom(main, temp, "shelf.png",
                 shelfBounds.center + new Vector3(0.3f, 0.15f, -2.6f), shelfBounds.center + new Vector3(0, -0.05f, 0), 50f);
