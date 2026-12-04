@@ -37,6 +37,7 @@ namespace PsyCurio.ExposureLab
 
         public SessionLogger Logger { get; private set; }
         public SudsPrompt Suds { get; private set; }
+        public SudsScheduler SudsSchedule { get; private set; }
         public QueueController Queue { get; private set; }
         public TherapistPanel Panel { get; private set; }
         public SessionSummary Summary { get; private set; }
@@ -93,6 +94,8 @@ namespace PsyCurio.ExposureLab
             Suds = gameObject.AddComponent<SudsPrompt>();
             Suds.EnsureBuilt();
             Shop.CheckoutGate = this;
+            SudsSchedule = gameObject.AddComponent<SudsScheduler>();
+            SudsSchedule.Init(this);
 
             Panel = gameObject.AddComponent<TherapistPanel>();
             Panel.Init(this);
@@ -115,7 +118,7 @@ namespace PsyCurio.ExposureLab
             }
             Suds.Show(rating =>
             {
-                Logger.RecordSuds(rating);
+                Logger.RecordSuds(rating, "checkout");
                 proceed();
             });
         }

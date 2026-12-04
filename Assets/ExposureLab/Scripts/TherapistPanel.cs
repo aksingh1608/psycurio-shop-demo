@@ -34,6 +34,8 @@ namespace PsyCurio.ExposureLab
         private RectTransform content;
         private readonly List<Button> queueButtons = new();
         private readonly List<Button> mannerButtons = new();
+        private readonly List<Button> timerButtons = new();
+        private TextMeshProUGUI sudsStatus;
         private static readonly ShopkeeperManner[] Manners =
             { ShopkeeperManner.Friendly, ShopkeeperManner.Neutral, ShopkeeperManner.Impatient };
 
@@ -48,6 +50,8 @@ namespace PsyCurio.ExposureLab
             Build();
             RefreshQueueButtons();
             RefreshMannerButtons();
+            module.SudsSchedule.Changed += RefreshSuds;
+            RefreshSuds();
             module.Logger.SessionStarted += _ => { statusLine.text = "Session running. Logging to CSV on end."; RefreshSessionInfo(); };
             RefreshSessionInfo();
             SetOpen(false);
@@ -98,6 +102,16 @@ namespace PsyCurio.ExposureLab
             module.Queue.SetLevel(level);
             module.Logger.SetStressor(SessionLogger.QueueStressor, module.Queue.Level.ToString());
             RefreshQueueButtons();
+        }
+
+        private void RefreshSuds()
+        {
+            int interval = module.SudsSchedule.IntervalSeconds;
+            for (int i = 0; i < timerButtons.Count; i++)
+                timerButtons[i].image.color = SudsScheduler.IntervalChoices[i] == interval ? Teal : SlateLight;
+            sudsStatus.text = module.SudsSchedule.IsPending
+                ? "<color=#E3B341>Waiting for a calm moment to ask...</color>"
+                : interval > 0 ? $"Asks every {interval / 60} min at a calm moment." : "Asked after each purchase.";
         }
 
         private void RefreshQueueButtons()
@@ -166,19 +180,31 @@ namespace PsyCurio.ExposureLab
 
             content = RuntimeUi.Rect("Content", panel);
             RuntimeUi.Stretch(content, 0, 6, 0, 0);
-            RuntimeUi.VerticalLayout(content, 24, 10);
+            RuntimeUi.VerticalLayout(content, 22, 6);
 
-            Heading("THERAPIST CONTROLS", 30, Teal);
-            Para("Operator view for the session. In a VR setup this would run on the therapist's screen, not in the headset.",
-                19, TextMuted, 76);
-            sessionInfo = Para("", 20, TextMuted, 52);
+            Heading("THERAPIST CONTROLS", 28, Teal);
+            Para("Operator view. In VR this would run on the therapist's screen.", 17, TextMuted, 24);
+            sessionInfo = Para("", 17, TextMuted, 24);
 
             Section("Live");
-            liveInfo = Para("", 24, TextMain, 100);
+            liveInfo = Para("", 20, TextMain, 78);
+
+            Section("SUDS");
+            RectTransform askRow = Row(48);
+            RuntimeUi.MakeButton("AskSuds", askRow, "Ask SUDS now", 20, Teal, Color.white, () => module.SudsSchedule.RequestNow());
+            RectTransform tRow = Row(40);
+            var timerLabel = RuntimeUi.Label("TimerLabel", tRow, "Timer", 17, TextMuted);
+            RuntimeUi.Size(timerLabel, -1, 60).flexibleWidth = 0;
+            foreach (int seconds in SudsScheduler.IntervalChoices)
+            {
+                int s = seconds;
+                timerButtons.Add(RuntimeUi.MakeButton($"Timer{s}", tRow, s == 0 ? "Off" : $"{s / 60} min", 17,
+                    SlateLight, TextMain, () => module.SudsSchedule.SetInterval(s)));
+            }
+            sudsStatus = Para("", 16, TextMuted, 22);
 
             Section("Queue pressure");
-            Para("Customers waiting in line near the counter.", 19, TextMuted, 28);
-            RectTransform qRow = Row(64);
+            RectTransform qRow = Row(52);
             for (int i = 0; i <= QueueController.MaxCustomers; i++)
             {
                 int level = i;
@@ -188,9 +214,7 @@ namespace PsyCurio.ExposureLab
             }
 
             Section("Shopkeeper manner");
-            Para("Changes what the shopkeeper says (greeting, full counter, receipt, goodbye). Text only.",
-                19, TextMuted, 52);
-            RectTransform mRow = Row(64);
+            RectTransform mRow = Row(48);
             foreach (ShopkeeperManner manner in Manners)
             {
                 ShopkeeperManner m = manner;
@@ -199,10 +223,10 @@ namespace PsyCurio.ExposureLab
             }
 
             Section("Session");
-            RectTransform sRow = Row(64);
+            RectTransform sRow = Row(52);
             RuntimeUi.MakeButton("EndSession", sRow, "End session", 24, Danger, Color.white, EndSession);
             RuntimeUi.MakeButton("NewSession", sRow, "New session", 24, SlateLight, TextMain, NewSession);
-            statusLine = Para("Session running. Logging to CSV on end.", 19, TextMuted, 76);
+            statusLine = Para("Session running. Logging to CSV on end.", 16, TextMuted, 56);
         }
 
         // Layout helpers -------------------------------------------------------
@@ -216,10 +240,10 @@ namespace PsyCurio.ExposureLab
         private void Section(string title)
         {
             var spacer = RuntimeUi.Rect("Spacer", content);
-            RuntimeUi.Size(spacer, 6);
-            var t = RuntimeUi.Label("Section", content, title.ToUpperInvariant(), 20, Teal,
+            RuntimeUi.Size(spacer, 2);
+            var t = RuntimeUi.Label("Section", content, title.ToUpperInvariant(), 18, Teal,
                 TextAlignmentOptions.Left, FontStyles.Bold);
-            RuntimeUi.Size(t, 28);
+            RuntimeUi.Size(t, 24);
         }
 
         private TextMeshProUGUI Para(string text, float size, Color color, float height)

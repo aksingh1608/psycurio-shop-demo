@@ -18,7 +18,8 @@ namespace PsyCurio.ExposureLab
         CheckoutCancelled,
         StressorChanged,
         SudsRating,
-        SessionEnd
+        SessionEnd,
+        SudsRequested
     }
 
     /// <summary>One logged event. Time is seconds since the session started.</summary>
@@ -210,12 +211,17 @@ namespace PsyCurio.ExposureLab
             Record(SessionEventType.StressorChanged, $"{name}={value};previous={old ?? "none"}");
         }
 
-        public void LogSuds(int rating)
+        /// <param name="trigger">What asked for the rating: checkout, therapist or timer (optional).</param>
+        public void LogSuds(int rating, string trigger = null)
         {
             if (rating < 0 || rating > 100) throw new ArgumentOutOfRangeException(nameof(rating));
             suds.Add(new SudsEntry(Now, rating, StressorSummary));
-            Record(SessionEventType.SudsRating, $"rating={rating}");
+            Record(SessionEventType.SudsRating,
+                string.IsNullOrEmpty(trigger) ? $"rating={rating}" : $"rating={rating};trigger={trigger}");
         }
+
+        /// <summary>A rating was requested outside the checkout; the prompt follows at a calm moment.</summary>
+        public void LogSudsRequested(string trigger) => Record(SessionEventType.SudsRequested, $"trigger={trigger}");
 
         public string ToCsv()
         {

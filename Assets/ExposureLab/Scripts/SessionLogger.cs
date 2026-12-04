@@ -96,10 +96,10 @@ namespace PsyCurio.ExposureLab
             if (IsRunning) Log.LogStressor(name, value);
         }
 
-        public void RecordSuds(int rating)
+        public void RecordSuds(int rating, string trigger = null)
         {
             if (!IsRunning) return;
-            Log.LogSuds(rating);
+            Log.LogSuds(rating, trigger);
             SudsRecorded?.Invoke(rating);
         }
 
