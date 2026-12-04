@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.IO;
+using PsyCurio.Shop;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -8,19 +9,26 @@ using UnityEngine.Rendering;
 /// <summary>
 /// Renders ShopScene to PNGs for review, without entering Play mode:
 /// Unity -batchmode -quit -projectPath . -executeMethod PreviewCapture.Capture -logFile -
-/// (no -nographics: the GPU must render). Writes docs/screens/wide.png, shelf.png and
-/// counter.png at 1920x1080. Screen-space UI does not appear. For the preview only, the
-/// speech bubble shows a sample receipt; the scene is reopened afterwards and never saved.
+/// (no -nographics: the GPU must render). Writes two 1920x1080 views of the fixed camera to
+/// docs/screens/core: wide.png (default, welcome line) and wide_receipt.png (five items on the
+/// belt, receipt bubble, "Yes, pack it up!" and Reset shown). Close-ups
+/// of the shelf and the counter go to Temp/PreviewCapture for review only. The hint canvas is
+/// switched to camera space so it shows up in the images. The scene is reopened afterwards
+/// and never saved.
 /// </summary>
 public static class PreviewCapture
 {
     private const string ScenePath = "Assets/Scenes/ShopScene.unity";
-    private const string OutFolder = "docs/screens";
+    private const string OutFolder = "docs/screens/core";
+    private const string DetailFolder = "Temp/PreviewCapture";
     private const int Width = 1920, Height = 1080;
 
-    private const string SampleReceipt =
-        "Your purchase:\n2x Apple – 3.00 €\nBottle – 2.20 €\nBox – 4.00 €\nCan – 0.90 €\n" +
-        "<b>Total: 10.10 €</b>\nShall I pack everything up for you?";
+    // Same layout as ShopManager.GetReceiptText plus the pack question.
+    private static readonly string SampleReceipt =
+        $"Your purchase:\n2x Apple – {Money.Format(3.00m)}\nBottle – {Money.Format(2.20m)}\n" +
+        $"Box – {Money.Format(4.00m)}\nCan – {Money.Format(0.90m)}\n" +
+        $"<b>Total: {Money.Format(10.10m)}</b>\nShall I pack everything up for you?";
+    private static readonly string[] ReceiptItems = { "Apple", "Apple", "Bottle", "Box", "Can" };
 
     [MenuItem("Tools/PsyCurio/Capture Preview Screens")]
     public static void Capture()
@@ -30,45 +38,137 @@ public static class PreviewCapture
         try
         {
             Directory.CreateDirectory(OutFolder);
+            Directory.CreateDirectory(DetailFolder);
             Camera main = Camera.main;
             if (main == null) throw new System.Exception("No Main Camera in ShopScene");
+            ShowOverlayInRenders(main);
 
-            PrepareBubble();
-            PoseCharacters();
+            // 1. Default: empty counter, welcome line (Shopkeeper.Start).
+            SetButtons(false);
+            SetBubble(main, "Hey there! Welcome to my shop.");
+            RenderPosed(main, Path.Combine(OutFolder, "wide.png"));
 
-            Render(main, "wide.png"); // warm-up: the first frame after posing has stale skinning
-            Render(main, "wide.png");
+            // 2. Five items on the belt, receipt question, buttons shown (cart has items);
+            // during the question Checkout reads "Yes, pack it up!" (ShopManager.BeginCheckout).
+            temp.AddRange(SpawnCounterItems());
+            SetButtons(true);
+            SetCheckoutLabel("Yes, pack it up!");
+            SetBubble(main, SampleReceipt);
+            RenderPosed(main, Path.Combine(OutFolder, "wide_receipt.png"));
 
+            // Close-ups for review only.
             GameObject shelf = GameObject.Find("Gondola") ?? GameObject.Find("Shelf");
             Bounds shelfBounds = BoundsOf(shelf);
-            RenderFrom(main, temp, "shelf.png",
+            RenderFrom(main, temp, Path.Combine(DetailFolder, "shelf.png"),
                 shelfBounds.center + new Vector3(0.3f, 0.15f, -2.6f), shelfBounds.center + new Vector3(0, -0.05f, 0), 50f);
-
             Vector3 counter = GameObject.Find("Counter").transform.position;
-            RenderFrom(main, temp, "counter.png",
+            RenderFrom(main, temp, Path.Combine(DetailFolder, "counter.png"),
                 counter + new Vector3(0.3f, 1.25f, -2.9f), counter + new Vector3(0.6f, 0.75f, 0.5f), 55f);
 
-            Debug.Log($"[PreviewCapture] Wrote screens to {Path.GetFullPath(OutFolder)}");
+            Debug.Log($"[PreviewCapture] Wrote screens to {Path.GetFullPath(OutFolder)} and {Path.GetFullPath(DetailFolder)}");
         }
         finally
         {
             foreach (GameObject go in temp) if (go != null) Object.DestroyImmediate(go);
+            if (uiCamera != null) Object.DestroyImmediate(uiCamera.gameObject);
+            uiCamera = null;
             // Discard every preview change.
             EditorSceneManager.OpenScene(scene.path, OpenSceneMode.Single);
         }
     }
 
-    private static void PrepareBubble()
+    private static void RenderPosed(Camera main, string path)
     {
-        var bubble = Object.FindAnyObjectByType<SpeechBubble>(FindObjectsInactive.Include);
-        if (bubble == null) return;
-        bubble.gameObject.SetActive(true);
-        var label = bubble.GetComponentInChildren<TMPro.TextMeshProUGUI>(true);
-        if (label != null) label.text = SampleReceipt;
-        // Billboard like at runtime
-        Camera cam = Camera.main;
-        bubble.transform.rotation = Quaternion.LookRotation(bubble.transform.position - cam.transform.position);
+        PoseCharacters();
         Canvas.ForceUpdateCanvases();
+        Render(main, path); // warm-up: the first frame after posing has stale skinning
+        Render(main, path);
+    }
+
+    private static Camera uiCamera;
+
+    /// <summary>
+    /// Overlay canvases are not drawn into a render texture. They go to a second camera that sees
+    /// only the UI layer, has no post-processing and renders on a transparent background; the
+    /// result is alpha-blended over the main image, as the overlay is at runtime (after tonemapping).
+    /// </summary>
+    private static void ShowOverlayInRenders(Camera main)
+    {
+        int ui = LayerMask.NameToLayer("UI");
+        var go = new GameObject("PreviewUiCamera");
+        uiCamera = go.AddComponent<Camera>();
+        uiCamera.CopyFrom(main);
+        uiCamera.cullingMask = 1 << ui;
+        uiCamera.clearFlags = CameraClearFlags.SolidColor;
+        uiCamera.backgroundColor = Color.clear;
+        uiCamera.enabled = false;
+        uiCamera.allowHDR = false;
+        uiCamera.allowMSAA = false;
+        var data = go.AddComponent<UnityEngine.Rendering.Universal.UniversalAdditionalCameraData>();
+        data.renderPostProcessing = false;
+        data.antialiasing = UnityEngine.Rendering.Universal.AntialiasingMode.None;
+        main.cullingMask &= ~(1 << ui);
+        foreach (Canvas c in Object.FindObjectsByType<Canvas>(FindObjectsSortMode.None))
+        {
+            if (!c.isRootCanvas || c.renderMode != RenderMode.ScreenSpaceOverlay) continue;
+            c.renderMode = RenderMode.ScreenSpaceCamera;
+            c.worldCamera = uiCamera;
+            c.planeDistance = uiCamera.nearClipPlane + 0.05f;
+            foreach (Transform t in c.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = ui;
+        }
+    }
+
+    private static void SetButtons(bool visible)
+    {
+        foreach (string name in new[] { "CheckoutButton", "Reset Counter" })
+        {
+            GameObject go = FindIncludingInactive(name);
+            if (go != null) go.SetActive(visible);
+        }
+    }
+
+    private static void SetCheckoutLabel(string text)
+    {
+        GameObject go = FindIncludingInactive("CheckoutButton");
+        var label = go != null ? go.GetComponentInChildren<TMPro.TextMeshProUGUI>(true) : null;
+        if (label != null) label.text = text;
+    }
+
+    private static GameObject FindIncludingInactive(string name)
+    {
+        foreach (GameObject root in EditorSceneManager.GetActiveScene().GetRootGameObjects())
+            foreach (Transform t in root.GetComponentsInChildren<Transform>(true))
+                if (t.name == name) return t.gameObject;
+        return null;
+    }
+
+    private static void SetBubble(Camera cam, string text)
+    {
+        GameObject go = FindIncludingInactive("SpeechBubble");
+        if (go == null || !go.TryGetComponent(out SpeechBubble bubble)) return;
+        bubble.gameObject.SetActive(text != null);
+        if (text == null) return;
+        var label = bubble.GetComponentInChildren<TMPro.TextMeshProUGUI>(true);
+        if (label != null) label.text = text;
+        bubble.transform.rotation = cam.transform.rotation; // as SpeechBubble.LateUpdate does
+        Canvas.ForceUpdateCanvases();
+        foreach (var fitter in bubble.GetComponentsInChildren<UnityEngine.UI.ContentSizeFitter>(true))
+            UnityEngine.UI.LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)fitter.transform);
+    }
+
+    private static IEnumerable<GameObject> SpawnCounterItems()
+    {
+        GameObject slots = FindIncludingInactive("CounterSlots");
+        if (slots == null) yield break;
+        var items = new Dictionary<string, ShelfItem>();
+        foreach (ShelfItem s in Object.FindObjectsByType<ShelfItem>(FindObjectsSortMode.None))
+            if (s.data != null) items[s.data.itemName] = s;
+        for (int i = 0; i < ReceiptItems.Length && i < slots.transform.childCount; i++)
+        {
+            if (!items.TryGetValue(ReceiptItems[i], out ShelfItem src)) continue;
+            Transform slot = slots.transform.GetChild(i);
+            yield return Object.Instantiate(src.gameObject, slot.position, slot.rotation);
+        }
     }
 
     /// <summary>Edit mode does not animate: sample the Idle clip so characters are not in T-pose.</summary>
@@ -116,6 +216,8 @@ public static class PreviewCapture
         try
         {
             cam.aspect = (float)Width / Height;
+            cam.targetTexture = rt; // camera-space canvases size themselves to the target
+            Canvas.ForceUpdateCanvases();
             var request = new RenderPipeline.StandardRequest { destination = rt };
             if (RenderPipeline.SupportsRenderRequest(cam, request))
                 RenderPipeline.SubmitRenderRequest(cam, request);
@@ -128,8 +230,9 @@ public static class PreviewCapture
             RenderTexture.active = rt;
             var tex = new Texture2D(Width, Height, TextureFormat.RGB24, false);
             tex.ReadPixels(new Rect(0, 0, Width, Height), 0, 0);
+            if (uiCamera != null && cam == Camera.main) OverlayUi(tex);
             tex.Apply();
-            File.WriteAllBytes(Path.Combine(OutFolder, file), tex.EncodeToPNG());
+            File.WriteAllBytes(file, tex.EncodeToPNG());
             Object.DestroyImmediate(tex);
         }
         finally
@@ -137,6 +240,44 @@ public static class PreviewCapture
             RenderTexture.active = null;
             cam.targetTexture = prevTarget;
             cam.aspect = prevAspect;
+            rt.Release();
+            Object.DestroyImmediate(rt);
+        }
+    }
+
+    private static void OverlayUi(Texture2D scene)
+    {
+        var rt = new RenderTexture(Width, Height, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+        try
+        {
+            uiCamera.aspect = (float)Width / Height;
+            uiCamera.targetTexture = rt;
+            Canvas.ForceUpdateCanvases();
+            uiCamera.Render();
+            RenderTexture.active = rt;
+            var ui = new Texture2D(Width, Height, TextureFormat.RGBA32, false);
+            ui.ReadPixels(new Rect(0, 0, Width, Height), 0, 0);
+            Color32[] top = ui.GetPixels32(), dst = scene.GetPixels32();
+            // Premultiplied UI over the scene, blended in linear space like the GPU does.
+            var toLinear = new float[256];
+            for (int v = 0; v < 256; v++) toLinear[v] = Mathf.GammaToLinearSpace(v / 255f);
+            byte Blend(byte top, byte under, float keep) =>
+                (byte)Mathf.Clamp(Mathf.RoundToInt(Mathf.LinearToGammaSpace(toLinear[top] + toLinear[under] * keep) * 255f), 0, 255);
+            for (int i = 0; i < dst.Length; i++)
+            {
+                if (top[i].a == 0) continue;
+                float keep = 1f - top[i].a / 255f;
+                dst[i].r = Blend(top[i].r, dst[i].r, keep);
+                dst[i].g = Blend(top[i].g, dst[i].g, keep);
+                dst[i].b = Blend(top[i].b, dst[i].b, keep);
+            }
+            scene.SetPixels32(dst);
+            Object.DestroyImmediate(ui);
+        }
+        finally
+        {
+            uiCamera.targetTexture = null;
+            RenderTexture.active = null;
             rt.Release();
             Object.DestroyImmediate(rt);
         }
