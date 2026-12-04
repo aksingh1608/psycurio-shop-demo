@@ -70,14 +70,14 @@ public static class PreviewCapture
         finally
         {
             foreach (GameObject go in temp) if (go != null) Object.DestroyImmediate(go);
-            if (uiCamera != null) Object.DestroyImmediate(uiCamera.gameObject);
-            uiCamera = null;
+            EndOverlay();
             // Discard every preview change.
             EditorSceneManager.OpenScene(scene.path, OpenSceneMode.Single);
         }
     }
 
-    private static void RenderPosed(Camera main, string path)
+    /// <summary>Poses the characters and renders the camera to a PNG (shared with the Exposure Lab capture).</summary>
+    public static void RenderPosed(Camera main, string path)
     {
         PoseCharacters();
         Canvas.ForceUpdateCanvases();
@@ -92,7 +92,7 @@ public static class PreviewCapture
     /// only the UI layer, has no post-processing and renders on a transparent background; the
     /// result is alpha-blended over the main image, as the overlay is at runtime (after tonemapping).
     /// </summary>
-    private static void ShowOverlayInRenders(Camera main)
+    public static void ShowOverlayInRenders(Camera main)
     {
         int ui = LayerMask.NameToLayer("UI");
         var go = new GameObject("PreviewUiCamera");
@@ -104,21 +104,41 @@ public static class PreviewCapture
         uiCamera.enabled = false;
         uiCamera.allowHDR = false;
         uiCamera.allowMSAA = false;
+        // A fixed 1920x1080 target from the start, so stretched UI gets the right canvas size
+        // even on canvases that are activated later.
+        uiCamera.targetTexture = new RenderTexture(Width, Height, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+        uiCamera.aspect = (float)Width / Height;
         var data = go.AddComponent<UnityEngine.Rendering.Universal.UniversalAdditionalCameraData>();
         data.renderPostProcessing = false;
         data.antialiasing = UnityEngine.Rendering.Universal.AntialiasingMode.None;
         main.cullingMask &= ~(1 << ui);
-        foreach (Canvas c in Object.FindObjectsByType<Canvas>(FindObjectsSortMode.None))
+        // Inactive canvases too, so overlays shown after this call are composited as well.
+        foreach (Canvas c in Object.FindObjectsByType<Canvas>(FindObjectsInactive.Include, FindObjectsSortMode.None))
         {
-            if (!c.isRootCanvas || c.renderMode != RenderMode.ScreenSpaceOverlay) continue;
+            bool nested = c.transform.parent != null && c.transform.parent.GetComponentInParent<Canvas>(true) != null;
+            if (nested || c.renderMode != RenderMode.ScreenSpaceOverlay) continue;
             c.renderMode = RenderMode.ScreenSpaceCamera;
             c.worldCamera = uiCamera;
-            c.planeDistance = uiCamera.nearClipPlane + 0.05f;
+            // Higher sorting order nearer to the camera, so overlays stack as they do on screen.
+            c.planeDistance = uiCamera.nearClipPlane + 0.05f + Mathf.Clamp(1000 - c.sortingOrder, 0, 2000) * 0.001f;
             foreach (Transform t in c.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = ui;
         }
     }
 
-    private static void SetButtons(bool visible)
+    /// <summary>Removes the UI camera made by <see cref="ShowOverlayInRenders"/>.</summary>
+    public static void EndOverlay()
+    {
+        if (uiCamera != null)
+        {
+            RenderTexture target = uiCamera.targetTexture;
+            uiCamera.targetTexture = null;
+            if (target != null) { target.Release(); Object.DestroyImmediate(target); }
+            Object.DestroyImmediate(uiCamera.gameObject);
+        }
+        uiCamera = null;
+    }
+
+    public static void SetButtons(bool visible)
     {
         foreach (string name in new[] { "CheckoutButton", "Reset Counter" })
         {
@@ -142,7 +162,7 @@ public static class PreviewCapture
         return null;
     }
 
-    private static void SetBubble(Camera cam, string text)
+    public static void SetBubble(Camera cam, string text)
     {
         GameObject go = FindIncludingInactive("SpeechBubble");
         if (go == null || !go.TryGetComponent(out SpeechBubble bubble)) return;
@@ -247,11 +267,9 @@ public static class PreviewCapture
 
     private static void OverlayUi(Texture2D scene)
     {
-        var rt = new RenderTexture(Width, Height, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+        RenderTexture rt = uiCamera.targetTexture;
         try
         {
-            uiCamera.aspect = (float)Width / Height;
-            uiCamera.targetTexture = rt;
             Canvas.ForceUpdateCanvases();
             uiCamera.Render();
             RenderTexture.active = rt;
@@ -276,10 +294,7 @@ public static class PreviewCapture
         }
         finally
         {
-            uiCamera.targetTexture = null;
             RenderTexture.active = null;
-            rt.Release();
-            Object.DestroyImmediate(rt);
         }
     }
 
