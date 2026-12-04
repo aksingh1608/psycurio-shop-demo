@@ -1,0 +1,14 @@
+{
+    "name": "PsyCurio.Shop",
+    "rootNamespace": "PsyCurio.Shop",
+    "references": [],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": true
+}

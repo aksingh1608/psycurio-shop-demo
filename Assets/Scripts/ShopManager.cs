@@ -1,14 +1,13 @@
 using System.Collections;
 using System.Collections.Generic;
 using System.Text;
+using PsyCurio.Shop;
 using TMPro;
 using UnityEngine;
 
 public class ShopManager : MonoBehaviour
 {
     public static ShopManager Instance { get; private set; }
-
-    private enum CheckoutState { Shopping, Confirming }
 
     [SerializeField] private Transform[] counterSlots;
     [SerializeField] private int maxItems = 5;
@@ -25,26 +24,26 @@ public class ShopManager : MonoBehaviour
     [SerializeField] private AudioClip popClip;
     [SerializeField] private AudioSource audioSource;
 
-    private readonly List<ItemData> cart = new();
+    private Cart cart;
     private readonly List<GameObject> spawnedItems = new();
-    private CheckoutState state = CheckoutState.Shopping;
 
     private void Awake()
     {
         Instance = this;
+        cart = new Cart(maxItems);
         UpdateButtons();
     }
 
     public void TryBuy(ShelfItem shelfItem)
     {
-        if (cart.Count >= maxItems)
+        if (cart.IsFull)
         {
             shopkeeper.Speak("My counter is full!\nClick an item on the counter to remove it,\nreset, or check out.");
             return;
         }
 
         Transform slot = counterSlots[cart.Count];
-        cart.Add(shelfItem.data);
+        cart.TryAdd(shelfItem.data.itemName, (decimal)shelfItem.data.price);
 
         GameObject copy = Instantiate(shelfItem.gameObject,
                                       shelfItem.transform.position,
@@ -61,7 +60,7 @@ public class ShopManager : MonoBehaviour
         RefreshSpeech();
 
         // Counter just became full -> move straight to the question
-        if (cart.Count >= maxItems && state == CheckoutState.Shopping)
+        if (cart.IsFull && cart.State == CheckoutState.Shopping)
             BeginCheckout();
     }
 
@@ -69,7 +68,7 @@ public class ShopManager : MonoBehaviour
     public void RemoveItem(GameObject counterObject)
     {
         int index = spawnedItems.IndexOf(counterObject);
-        if (index < 0) return;
+        if (index < 0 || index >= cart.Count) return;
 
         cart.RemoveAt(index);
         spawnedItems.RemoveAt(index);
@@ -93,7 +92,7 @@ public class ShopManager : MonoBehaviour
             shopkeeper.Speak("You haven't picked anything yet!\nClick an item on the shelf.");
             return;
         }
-        if (state == CheckoutState.Shopping) BeginCheckout();
+        if (cart.State == CheckoutState.Shopping) BeginCheckout();
     }
 
     /// <summary>Wired to the checkout UI button (both stages).</summary>
@@ -101,7 +100,7 @@ public class ShopManager : MonoBehaviour
     {
         if (cart.Count == 0) return;
 
-        if (state == CheckoutState.Shopping)
+        if (cart.State == CheckoutState.Shopping)
             BeginCheckout();
         else
             CompletePurchase();
@@ -111,13 +110,14 @@ public class ShopManager : MonoBehaviour
     public void ResetCounter()
     {
         if (cart.Count == 0) return;
+        cart.Cancel(); // only has an effect while the receipt question is open
         ClearCounter();
         shopkeeper.Speak("All cleared!\nStart fresh whenever you like.", 3f);
     }
 
     private void BeginCheckout()
     {
-        state = CheckoutState.Confirming;
+        if (!cart.BeginCheckout()) return;
         if (checkoutLabel != null) checkoutLabel.text = "Yes, pack it up!";
         shopkeeper.SpeakPersistent(GetReceiptText() + "\nShall I pack everything up for you?");
     }
@@ -125,6 +125,7 @@ public class ShopManager : MonoBehaviour
     private void CompletePurchase()
     {
         string finalText = GetReceiptText() + "\nAll packed! Thank you —\nnext customer, please!";
+        if (!cart.Confirm()) return;
         ClearCounter();
         shopkeeper.Wave();
         shopkeeper.Speak(finalText, 5f);
@@ -136,7 +137,6 @@ public class ShopManager : MonoBehaviour
             if (go != null) Destroy(go);
         spawnedItems.Clear();
         cart.Clear();
-        state = CheckoutState.Shopping;
         if (checkoutLabel != null) checkoutLabel.text = "Checkout";
         UpdateButtons();
     }
@@ -150,11 +150,11 @@ public class ShopManager : MonoBehaviour
 
     private void RefreshSpeech()
     {
-        if (state != CheckoutState.Confirming) return;
+        if (cart.State != CheckoutState.Confirming) return;
 
         if (cart.Count == 0)
         {
-            state = CheckoutState.Shopping;
+            cart.Cancel();
             if (checkoutLabel != null) checkoutLabel.text = "Checkout";
             shopkeeper.Speak("Your counter is empty again —\npick something from the shelf!", 3f);
             return;
@@ -191,25 +191,14 @@ public class ShopManager : MonoBehaviour
 
     private string GetReceiptText()
     {
-        float total = 0f;
-        var counts = new Dictionary<string, (int count, float price)>();
-        foreach (ItemData item in cart)
-        {
-            total += item.price;
-            counts[item.itemName] = counts.TryGetValue(item.itemName, out var c)
-                ? (c.count + 1, item.price)
-                : (1, item.price);
-        }
-
         var sb = new StringBuilder("Your purchase:\n");
-        foreach (var kvp in counts)
+        foreach (CartLine line in cart.Lines)
         {
-            float lineTotal = kvp.Value.count * kvp.Value.price;
-            sb.AppendLine(kvp.Value.count > 1
-                ? $"{kvp.Value.count}x {kvp.Key} – {lineTotal:F2} €"
-                : $"{kvp.Key} – {lineTotal:F2} €");
+            sb.AppendLine(line.Quantity > 1
+                ? $"{line.Quantity}x {line.Name} – {line.LineTotal:F2} €"
+                : $"{line.Name} – {line.LineTotal:F2} €");
         }
-        sb.Append($"<b>Total: {total:F2} €</b>");
+        sb.Append($"<b>Total: {cart.Total:F2} €</b>");
         return sb.ToString();
     }
 }
