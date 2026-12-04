@@ -107,3 +107,6 @@ InitTestScene*.unity*
 
 # Unity Test Runner results (batch mode)
 /[Tt]est[Rr]esults/
+
+# Scratch renders
+/docs/screens/tmp/
