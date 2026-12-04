@@ -19549,7 +19549,7 @@ MonoBehaviour:
   shopkeeper: {fileID: 490694093}
   checkoutButton: {fileID: 797054224}
   checkoutLabel: {fileID: 1833163267}
-  resetButton: {fileID: 0}
+  resetButton: {fileID: 1368514077}
   flyDuration: 0.6
   arcHeight: 0.8
   landingParticlesPrefab: {fileID: 2447092263661860180, guid: c2e9a31ea6cc0b39386b9a5b0fb9661d, type: 3}

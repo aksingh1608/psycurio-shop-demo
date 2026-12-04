@@ -178,6 +178,21 @@ public static partial class VisualPass
     {
         StyleButton(FindInScene("CheckoutButton"), PrimaryFill, Color.white, FontStyles.Bold, null);
         StyleButton(FindInScene("Reset Counter"), SecondaryFill, ButtonInk, FontStyles.Normal, ButtonInk);
+        WireResetButton();
+    }
+
+    /// <summary>
+    /// ShopManager hides Checkout and Reset while the cart is empty, but the scene had lost its
+    /// reference to the Reset button, so Reset stayed visible with nothing on the counter.
+    /// </summary>
+    private static void WireResetButton()
+    {
+        var shop = Object.FindAnyObjectByType<ShopManager>(FindObjectsInactive.Include);
+        GameObject reset = FindInScene("Reset Counter");
+        if (shop == null || reset == null) { Debug.LogWarning("[VisualPass] ShopManager or Reset button missing"); return; }
+        var so = new SerializedObject(shop);
+        so.FindProperty("resetButton").objectReferenceValue = reset;
+        so.ApplyModifiedPropertiesWithoutUndo();
     }
 
     /// <summary>Colours and text only; size and position stay as they are.</summary>
