@@ -62,7 +62,8 @@ public static partial class VisualPass
         // Real-metre children instead of one scaled cube; the collider keeps the old footprint.
         Transform r = reg.transform;
         r.localScale = Vector3.one;
-        r.position = new Vector3(3.45f, CounterTop + 0.15f, 1.5f);
+        // Left of the line of sight to the shopkeeper's face and chest, right after the belt.
+        r.position = new Vector3(3.3f, CounterTop + 0.15f, 1.5f);
         if (reg.TryGetComponent(out BoxCollider col)) { col.size = new Vector3(0.5f, 0.3f, 0.4f); col.center = Vector3.zero; }
         if (reg.TryGetComponent(out MeshRenderer own)) own.enabled = false;
 
