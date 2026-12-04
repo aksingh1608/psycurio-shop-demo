@@ -7,7 +7,7 @@ All textures below are from [Poly Haven](https://polyhaven.com) and are licensed
 | Asset | Used for | Author(s) | URL | License |
 |---|---|---|---|---|
 | Interior Tiles (`interior_tiles`) | Floor | Charlotte Baglioni | https://polyhaven.com/a/interior_tiles | CC0 |
-| Painted Plaster Wall (`painted_plaster_wall`) | Walls | Amal Kumar | https://polyhaven.com/a/painted_plaster_wall | CC0 |
+| Painted Plaster Wall (`painted_plaster_wall`), normal map only | Walls (subtle surface under a flat light paint colour) | Amal Kumar | https://polyhaven.com/a/painted_plaster_wall | CC0 |
 | Plywood (`plywood`) | Shelf | Rob Tuytel | https://polyhaven.com/a/plywood | CC0 |
 | Laminate Floor 02 (`laminate_floor_02`) | Counter | Dario Barresi, Charlotte Baglioni | https://polyhaven.com/a/laminate_floor_02 | CC0 |
 

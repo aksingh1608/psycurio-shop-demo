@@ -21,8 +21,30 @@ public static partial class VisualPass
         ("laminate_floor_02", 1.7f),
     };
 
-    private static Material FloorMat => Pbr("PH_Floor_InteriorTiles", "interior_tiles", 1.9f, new Color(1.05f, 1.03f, 1.02f));
-    private static Material WallMat => Pbr("PH_Wall_Plaster", "painted_plaster_wall", 2.0f, new Color(1.12f, 1.1f, 1.04f));
+    private static Material FloorMat => Pbr("PH_Floor_InteriorTiles", "interior_tiles", 1.9f, new Color(0.98f, 1.0f, 1.04f));
+    /// <summary>
+    /// Clean painted wall: flat light paint colour, matte, with only the CC0 plaster normal map
+    /// at low strength for a subtle surface. The plaster's albedo (stains) is not used.
+    /// </summary>
+    private static Material WallMat
+    {
+        get
+        {
+            const string id = "painted_plaster_wall";
+            Material mat = LitMaterial("PH_Wall_Plaster", new Color(0.88f, 0.90f, 0.92f), 0.18f);
+            mat.SetTexture("_BaseMap", null);
+            mat.SetTexture("_MetallicGlossMap", null);
+            mat.DisableKeyword("_METALLICSPECGLOSSMAP");
+            mat.SetTexture("_BumpMap", AssetDatabase.LoadAssetAtPath<Texture2D>($"{PolyHavenFolder}/{id}/{id}_nor_gl_1k.jpg"));
+            mat.SetFloat("_BumpScale", 0.35f);
+            mat.EnableKeyword("_NORMALMAP");
+            Vector2 tiling = Vector2.one / 2.0f;
+            mat.SetTextureScale("_BaseMap", tiling);
+            mat.mainTextureScale = tiling;
+            EditorUtility.SetDirty(mat);
+            return mat;
+        }
+    }
     private static Material WoodMat => Pbr("PH_Shelf_Plywood", "plywood", 0.5f, Color.white);
     private static Material LaminateMat => Pbr("PH_Counter_Laminate", "laminate_floor_02", 1.7f, Color.white);
 
@@ -67,7 +89,8 @@ public static partial class VisualPass
 
     private static void SetImporter(string path, TextureImporterType type, bool sRGB)
     {
-        if (!(AssetImporter.GetAtPath(path) is TextureImporter ti)) { Debug.LogWarning("[VisualPass] Missing " + path); return; }
+        // Not every asset ships every map (the wall uses only its normal map).
+        if (!(AssetImporter.GetAtPath(path) is TextureImporter ti)) return;
         bool changed = ti.textureType != type || ti.sRGBTexture != sRGB || ti.maxTextureSize != 1024 ||
                        ti.textureShape != TextureImporterShape.Texture2D ||
                        ti.mipmapEnabled != true || ti.anisoLevel != 4;
