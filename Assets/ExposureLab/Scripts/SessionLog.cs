@@ -19,7 +19,10 @@ namespace PsyCurio.ExposureLab
         StressorChanged,
         SudsRating,
         SessionEnd,
-        SudsRequested
+        SudsRequested,
+        SuggestionShown,
+        SuggestionApplied,
+        SuggestionDismissed
     }
 
     /// <summary>One logged event. Time is seconds since the session started.</summary>
@@ -222,6 +225,14 @@ namespace PsyCurio.ExposureLab
 
         /// <summary>A rating was requested outside the checkout; the prompt follows at a calm moment.</summary>
         public void LogSudsRequested(string trigger) => Record(SessionEventType.SudsRequested, $"trigger={trigger}");
+
+        public void LogSuggestion(SessionEventType type, string detail)
+        {
+            if (type != SessionEventType.SuggestionShown && type != SessionEventType.SuggestionApplied &&
+                type != SessionEventType.SuggestionDismissed)
+                throw new ArgumentException("Not a suggestion event.", nameof(type));
+            Record(type, detail);
+        }
 
         public string ToCsv()
         {

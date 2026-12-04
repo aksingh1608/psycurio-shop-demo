@@ -45,6 +45,11 @@ namespace PsyCurio.ExposureLab
         public SessionLogger Logger { get; private set; }
         public SudsPrompt Suds { get; private set; }
         public SudsScheduler SudsSchedule { get; private set; }
+        public ExposureAssistant Assistant { get; private set; }
+
+        /// <summary>Queue length or shopkeeper manner changed (by the therapist or an applied suggestion).</summary>
+        public event System.Action StressorsChanged;
+        public int QueueLevel => Queue != null ? Queue.Level : 0;
         public QueueController Queue { get; private set; }
         public TherapistPanel Panel { get; private set; }
         public SessionSummary Summary { get; private set; }
@@ -104,6 +109,9 @@ namespace PsyCurio.ExposureLab
             SudsSchedule = gameObject.AddComponent<SudsScheduler>();
             SudsSchedule.Init(this);
 
+            Assistant = gameObject.AddComponent<ExposureAssistant>();
+            Assistant.Init(this);
+
             Panel = gameObject.AddComponent<TherapistPanel>();
             Panel.Init(this);
 
@@ -136,6 +144,16 @@ namespace PsyCurio.ExposureLab
             Manner = manner;
             if (Shop != null && Shop.Shopkeeper != null) Shop.Shopkeeper.Lines = MannerLines.For(manner);
             if (Logger != null) Logger.SetStressor(SessionLogger.MannerStressor, manner.ToString());
+            StressorsChanged?.Invoke();
+        }
+
+        /// <summary>Sets how many customers wait in line (0 to 3) and logs the change.</summary>
+        public void SetQueue(int level)
+        {
+            if (Queue == null) return;
+            Queue.SetLevel(level);
+            Logger.SetStressor(SessionLogger.QueueStressor, Queue.Level.ToString());
+            StressorsChanged?.Invoke();
         }
 
         /// <summary>Ends the running session (writing its CSV), clears the counter and starts a new one.

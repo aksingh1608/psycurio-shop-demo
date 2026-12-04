@@ -11,7 +11,7 @@ namespace PsyCurio.ExposureLab.EditorTools
     /// entering Play mode (no -nographics: the GPU must render):
     /// -executeMethod PsyCurio.ExposureLab.EditorTools.ExposureLabPreviewCapture.Capture
     /// It opens the core ShopScene, attaches a temporary ExposureModule as Play mode would and
-    /// renders: therapist panel open with queue pressure 3 (panel_queue3.png), the SUDS prompt
+    /// renders: therapist panel open with queue pressure 3 and a suggestion (panel_queue3.png), the SUDS prompt
     /// (suds.png) and the summary of a sample session (summary.png). The scene is reopened
     /// afterwards and never saved.
     /// </summary>
@@ -46,12 +46,13 @@ namespace PsyCurio.ExposureLab.EditorTools
                 PreviewCapture.SetButtons(false);
                 PreviewCapture.SetBubble(main, null);
                 module.Panel.SetQueue(QueueController.MaxCustomers);
-                module.Panel.SetManner(ShopkeeperManner.Neutral);
+                // Three calm ratings at queue 3, Friendly: the assistant suggests one step up.
+                foreach (int rating in new[] { 25, 20, 15 }) module.Logger.RecordSuds(rating, "therapist");
                 module.Panel.SetOpen(true);
                 module.Panel.RefreshLive();
                 PreviewCapture.ShowOverlayInRenders(main); // after the lab canvases exist
 
-                // 1. Therapist panel, queue pressure 3, shopkeeper manner Neutral.
+                // 1. Therapist panel, queue pressure 3, a step-up suggestion waiting for Apply or Dismiss.
                 PreviewCapture.RenderPosed(main, Path.Combine(OutFolder, "panel_queue3.png"));
 
                 // 2. SUDS prompt as the user first sees it (Submit locked until the slider is touched).

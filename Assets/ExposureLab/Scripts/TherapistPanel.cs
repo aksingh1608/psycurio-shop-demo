@@ -36,6 +36,12 @@ namespace PsyCurio.ExposureLab
         private readonly List<Button> mannerButtons = new();
         private readonly List<Button> timerButtons = new();
         private TextMeshProUGUI sudsStatus;
+        private Image suggestionBox;
+        private TextMeshProUGUI suggestionText;
+        private Button applyButton;
+        private Button dismissButton;
+        private static readonly Color Amber = new(0.89f, 0.70f, 0.25f, 1f);
+        private static readonly Color SuggestionBg = new(0.30f, 0.26f, 0.14f, 1f);
         private static readonly ShopkeeperManner[] Manners =
             { ShopkeeperManner.Friendly, ShopkeeperManner.Neutral, ShopkeeperManner.Impatient };
 
@@ -51,6 +57,9 @@ namespace PsyCurio.ExposureLab
             RefreshQueueButtons();
             RefreshMannerButtons();
             module.SudsSchedule.Changed += RefreshSuds;
+            module.Assistant.Changed += RefreshSuggestion;
+            module.StressorsChanged += () => { RefreshQueueButtons(); RefreshMannerButtons(); };
+            RefreshSuggestion();
             RefreshSuds();
             module.Logger.SessionStarted += _ => { statusLine.text = "Session running. Logging to CSV on end."; RefreshSessionInfo(); };
             RefreshSessionInfo();
@@ -99,9 +108,7 @@ namespace PsyCurio.ExposureLab
         /// <summary>Sets queue pressure as the panel's buttons do (logged).</summary>
         public void SetQueue(int level)
         {
-            module.Queue.SetLevel(level);
-            module.Logger.SetStressor(SessionLogger.QueueStressor, module.Queue.Level.ToString());
-            RefreshQueueButtons();
+            module.SetQueue(level);
         }
 
         private void RefreshSuds()
@@ -114,6 +121,16 @@ namespace PsyCurio.ExposureLab
                 : interval > 0 ? $"Asks every {interval / 60} min at a calm moment." : "Asked after each purchase.";
         }
 
+        private void RefreshSuggestion()
+        {
+            bool open = module.Assistant.Current != null;
+            suggestionBox.color = open ? SuggestionBg : SlateLight;
+            suggestionText.color = open ? TextMain : TextMuted;
+            suggestionText.text = module.Assistant.Describe();
+            applyButton.interactable = open;
+            dismissButton.interactable = open;
+        }
+
         private void RefreshQueueButtons()
         {
             for (int i = 0; i < queueButtons.Count; i++)
@@ -124,7 +141,6 @@ namespace PsyCurio.ExposureLab
         public void SetManner(ShopkeeperManner manner)
         {
             module.SetManner(manner);
-            RefreshMannerButtons();
         }
 
         private void RefreshMannerButtons()
@@ -202,6 +218,16 @@ namespace PsyCurio.ExposureLab
                     SlateLight, TextMain, () => module.SudsSchedule.SetInterval(s)));
             }
             sudsStatus = Para("", 16, TextMuted, 22);
+
+            Section("Suggestion");
+            suggestionBox = RuntimeUi.Panel("SuggestionBox", content, SlateLight, false);
+            RuntimeUi.Size(suggestionBox, 74);
+            suggestionText = RuntimeUi.Label("SuggestionText", suggestionBox.transform, "", 17, TextMuted);
+            RuntimeUi.Stretch(suggestionText.rectTransform, 10, 10, 6, 6);
+            RectTransform gRow = Row(44);
+            applyButton = RuntimeUi.MakeButton("Apply", gRow, "Apply", 19, Amber, Slate, () => module.Assistant.Apply());
+            dismissButton = RuntimeUi.MakeButton("Dismiss", gRow, "Dismiss", 19, SlateLight, TextMain, () => module.Assistant.Dismiss());
+            Para("Suggestions only. Nothing changes until you apply it.", 15, TextMuted, 20);
 
             Section("Queue pressure");
             RectTransform qRow = Row(52);
