@@ -33,6 +33,9 @@ namespace PsyCurio.ExposureLab
         private TextMeshProUGUI statusLine;
         private RectTransform content;
         private readonly List<Button> queueButtons = new();
+        private readonly List<Button> mannerButtons = new();
+        private static readonly ShopkeeperManner[] Manners =
+            { ShopkeeperManner.Friendly, ShopkeeperManner.Neutral, ShopkeeperManner.Impatient };
 
         public bool IsOpen => panel != null && panel.gameObject.activeSelf;
 
@@ -41,6 +44,7 @@ namespace PsyCurio.ExposureLab
             module = owner;
             Build();
             RefreshQueueButtons();
+            RefreshMannerButtons();
             module.Logger.SessionStarted += _ => { statusLine.text = "Session running. Logging to CSV on end."; RefreshSessionInfo(); };
             RefreshSessionInfo();
             SetOpen(false);
@@ -99,6 +103,18 @@ namespace PsyCurio.ExposureLab
                 queueButtons[i].image.color = i == module.Queue.Level ? Teal : SlateLight;
         }
 
+        /// <summary>Sets the shopkeeper manner as the panel's buttons do (logged).</summary>
+        public void SetManner(ShopkeeperManner manner)
+        {
+            module.SetManner(manner);
+            RefreshMannerButtons();
+        }
+
+        private void RefreshMannerButtons()
+        {
+            for (int i = 0; i < mannerButtons.Count; i++)
+                mannerButtons[i].image.color = Manners[i] == module.Manner ? Teal : SlateLight;
+        }
 
         private void EndSession()
         {
@@ -165,6 +181,17 @@ namespace PsyCurio.ExposureLab
                 Button b = RuntimeUi.MakeButton($"Queue{i}", qRow, i.ToString(), 30, SlateLight, TextMain,
                     () => SetQueue(level));
                 queueButtons.Add(b);
+            }
+
+            Section("Shopkeeper manner");
+            Para("Changes what the shopkeeper says (greeting, full counter, receipt, goodbye). Text only.",
+                19, TextMuted, 52);
+            RectTransform mRow = Row(64);
+            foreach (ShopkeeperManner manner in Manners)
+            {
+                ShopkeeperManner m = manner;
+                mannerButtons.Add(RuntimeUi.MakeButton($"Manner{m}", mRow, m.ToString(), 22, SlateLight, TextMain,
+                    () => SetManner(m)));
             }
 
             Section("Session");

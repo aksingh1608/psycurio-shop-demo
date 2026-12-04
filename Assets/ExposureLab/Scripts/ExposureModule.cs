@@ -40,6 +40,7 @@ namespace PsyCurio.ExposureLab
         public QueueController Queue { get; private set; }
         public TherapistPanel Panel { get; private set; }
         public ShopManager Shop { get; private set; }
+        public ShopkeeperManner Manner { get; private set; } = ShopkeeperManner.Friendly;
 
         private void Awake()
         {
@@ -83,6 +84,7 @@ namespace PsyCurio.ExposureLab
             if (Shop.Shopkeeper != null)
                 Queue.Init(Shop.Shopkeeper.gameObject, queueSpots, queueFacePoint, customerOutfits);
             Logger.SetStressor(SessionLogger.QueueStressor, "0");
+            Logger.SetStressor(SessionLogger.MannerStressor, Manner.ToString());
 
             Logger.BeginSession();
 
@@ -113,6 +115,14 @@ namespace PsyCurio.ExposureLab
             });
         }
 
+        /// <summary>Gives the shopkeeper the lines of a manner and logs the change.</summary>
+        public void SetManner(ShopkeeperManner manner)
+        {
+            Manner = manner;
+            if (Shop != null && Shop.Shopkeeper != null) Shop.Shopkeeper.Lines = MannerLines.For(manner);
+            if (Logger != null) Logger.SetStressor(SessionLogger.MannerStressor, manner.ToString());
+        }
+
         /// <summary>Ends the running session (writing its CSV), clears the counter and starts a new one.
         /// Stressor levels stay as the therapist set them.</summary>
         public void StartNewSession()
@@ -131,6 +141,7 @@ namespace PsyCurio.ExposureLab
         private void OnDestroy()
         {
             if (Shop != null && ReferenceEquals(Shop.CheckoutGate, this)) Shop.CheckoutGate = null;
+            if (Shop != null && Shop.Shopkeeper != null) Shop.Shopkeeper.Lines = PsyCurio.Shop.ShopkeeperLines.Default;
             if (Instance == this)
             {
                 ClickManager.WorldInputBlocked = null;
