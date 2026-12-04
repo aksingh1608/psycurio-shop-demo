@@ -32,7 +32,8 @@ public static partial class VisualPass
         string[] waters = { "water_still", "water_medium", "water_classic" };
         string[] boxes = { "box_oats", "box_muesli", "box_choco" };
         string[] cans = { "can_lemon", "can_orange", "can_grapefruit" };
-        Color[] apples = { new(0.62f, 0.07f, 0.05f), new(0.42f, 0.62f, 0.14f), new(0.86f, 0.66f, 0.16f) };
+        // Fresh reds with slight variation between crates (matching the clickable apple).
+        Color[] apples = { new(0.66f, 0.05f, 0.04f), new(0.56f, 0.04f, 0.06f), new(0.74f, 0.10f, 0.05f) };
 
         Mesh bottleMesh = BottleMesh(), canMesh = CanMesh(), boxMesh = BoxMesh(), pile = ApplePileMesh();
         for (int v = 0; v < FillerTiers.Length; v++)

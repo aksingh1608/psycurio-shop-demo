@@ -91,7 +91,8 @@ public static partial class VisualPass
             v = ((GameObject)PrefabUtility.InstantiatePrefab(model, root)).transform;
             v.name = "Visual";
         }
-        Material mat = Pbr("Product_Apple", "food_apple_01", 1f, Color.white);
+        // Recoloured by Tools/products/make_red_apple.py: the original orange reads brown in the store light.
+        Material mat = Pbr("Product_Apple", "food_apple_01", 1f, Color.white, "red_diff");
         mat.SetFloat("_Smoothness", 0.9f);
         foreach (Renderer r in v.GetComponentsInChildren<Renderer>()) r.sharedMaterial = mat;
 

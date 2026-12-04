@@ -17,7 +17,7 @@ All textures below are from [Poly Haven](https://polyhaven.com) and are licensed
 |---|---|---|---|---|
 | Apple 01 (`food_apple_01`), 1K FBX and maps | Apple product | Oliver Harries | https://polyhaven.com/a/food_apple_01 | CC0 |
 
-Stored under `Assets/Art/PolyHaven/food_apple_01/`; the roughness map is converted the same way as above.
+Stored under `Assets/Art/PolyHaven/food_apple_01/`; the roughness map is converted the same way as above. The original albedo is orange and read brown in the store light, so the game uses `food_apple_01_red_diff_1k.jpg`, a red recolour made from it by `Tools/products/make_red_apple.py` (only the skin changes; the stem and calyx keep their colour). The original stays as the script's source.
 
 License text: https://polyhaven.com/license
 

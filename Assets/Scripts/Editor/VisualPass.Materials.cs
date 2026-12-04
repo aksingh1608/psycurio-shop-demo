@@ -83,6 +83,7 @@ public static partial class VisualPass
     {
         string folder = $"{PolyHavenFolder}/{id}";
         SetImporter($"{folder}/{id}_diff_1k.jpg", TextureImporterType.Default, sRGB: true);
+        SetImporter($"{folder}/{id}_red_diff_1k.jpg", TextureImporterType.Default, sRGB: true);
         SetImporter($"{folder}/{id}_nor_gl_1k.jpg", TextureImporterType.NormalMap, sRGB: false);
         SetImporter($"{folder}/{id}_metallic_smoothness_1k.png", TextureImporterType.Default, sRGB: false);
     }
@@ -105,11 +106,12 @@ public static partial class VisualPass
     }
 
     /// <summary>URP Lit material with albedo, OpenGL normal map and metallic/smoothness map.</summary>
-    private static Material Pbr(string name, string id, float repeatMeters, Color tint)
+    /// <param name="albedoSuffix">Albedo file suffix, e.g. "red_diff" for a recoloured copy.</param>
+    private static Material Pbr(string name, string id, float repeatMeters, Color tint, string albedoSuffix = "diff")
     {
         string folder = $"{PolyHavenFolder}/{id}";
         Material mat = LitMaterial(name, tint, 1f);
-        var albedo = AssetDatabase.LoadAssetAtPath<Texture2D>($"{folder}/{id}_diff_1k.jpg");
+        var albedo = AssetDatabase.LoadAssetAtPath<Texture2D>($"{folder}/{id}_{albedoSuffix}_1k.jpg");
         var normal = AssetDatabase.LoadAssetAtPath<Texture2D>($"{folder}/{id}_nor_gl_1k.jpg");
         var ms = AssetDatabase.LoadAssetAtPath<Texture2D>($"{folder}/{id}_metallic_smoothness_1k.png");
 
