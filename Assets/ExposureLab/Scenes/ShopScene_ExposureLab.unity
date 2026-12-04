@@ -148,6 +148,15 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: dd2dab24e0fac838da151a484dacb050, type: 3}
   m_Name: 
   m_EditorClassIdentifier: PsyCurio.ExposureLab::PsyCurio.ExposureLab.ExposureModule
+  queueSpots:
+  - {x: 0.55, y: 0, z: 0.95}
+  - {x: 0.1, y: 0, z: 1.55}
+  - {x: -0.3, y: 0, z: 2.15}
+  queueFacePoint: {x: 2, y: 0, z: 0.4}
+  customerOutfits:
+  - {fileID: 2800000, guid: 419580c9da19cb126a54bb49fe44383e, type: 3}
+  - {fileID: 2800000, guid: 2716d9d359ea968fb8457b6be8adaef4, type: 3}
+  - {fileID: 2800000, guid: 0f4baa9965cb20c2196ad1026763a393, type: 3}
 --- !u!4 &188607699
 Transform:
   m_ObjectHideFlags: 0

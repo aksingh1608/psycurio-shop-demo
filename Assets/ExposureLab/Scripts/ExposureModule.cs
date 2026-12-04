@@ -16,8 +16,29 @@ namespace PsyCurio.ExposureLab
 
         public static ExposureModule Instance { get; private set; }
 
+        [Header("Queue pressure")]
+        [UnityEngine.Tooltip("World positions where waiting customers stand, first in line first. The line starts at the belt and runs back into the aisle, behind the user's spot.")]
+        [SerializeField] private Vector3[] queueSpots = (Vector3[])DefaultQueueSpots.Clone();
+        [UnityEngine.Tooltip("Point the waiting customers face: the user's spot in front of the counter.")]
+        [SerializeField] private Vector3 queueFacePoint = DefaultQueueFacePoint;
+        [UnityEngine.Tooltip("Body textures for the queue customers (clothing recoloured), one per customer.")]
+        [SerializeField] private Texture2D[] customerOutfits;
+
+        public Texture2D[] CustomerOutfits => customerOutfits;
+
+        /// <summary>Default waiting spots (also used by the editor preview renders).</summary>
+        public static readonly Vector3[] DefaultQueueSpots =
+        {
+            new(0.55f, 0f, 0.95f),
+            new(0.1f, 0f, 1.55f),
+            new(-0.3f, 0f, 2.15f),
+        };
+        public static readonly Vector3 DefaultQueueFacePoint = new(2.0f, 0f, 0.4f);
+
         public SessionLogger Logger { get; private set; }
         public SudsPrompt Suds { get; private set; }
+        public QueueController Queue { get; private set; }
+        public TherapistPanel Panel { get; private set; }
         public ShopManager Shop { get; private set; }
 
         private void Awake()
@@ -58,6 +79,10 @@ namespace PsyCurio.ExposureLab
             Logger = gameObject.AddComponent<SessionLogger>();
             Logger.Bind(Shop);
 
+            Queue = gameObject.AddComponent<QueueController>();
+            if (Shop.Shopkeeper != null)
+                Queue.Init(Shop.Shopkeeper.gameObject, queueSpots, queueFacePoint, customerOutfits);
+            Logger.SetStressor(SessionLogger.QueueStressor, "0");
 
             Logger.BeginSession();
 
@@ -65,6 +90,9 @@ namespace PsyCurio.ExposureLab
             Suds = gameObject.AddComponent<SudsPrompt>();
             Suds.EnsureBuilt();
             Shop.CheckoutGate = this;
+
+            Panel = gameObject.AddComponent<TherapistPanel>();
+            Panel.Init(this);
 
             ClickManager.WorldInputBlocked = BlocksWorldInput.IsPointerOverBlockingUi;
         }
@@ -83,6 +111,21 @@ namespace PsyCurio.ExposureLab
                 Logger.RecordSuds(rating);
                 proceed();
             });
+        }
+
+        /// <summary>Ends the running session (writing its CSV), clears the counter and starts a new one.
+        /// Stressor levels stay as the therapist set them.</summary>
+        public void StartNewSession()
+        {
+            if (Suds != null && Suds.IsOpen) return;
+            if (Logger.IsRunning) Logger.EndSession();
+            Shop.ClearCounterQuietly();
+            if (Shop.Shopkeeper != null)
+            {
+                Shop.Shopkeeper.Wave();
+                Shop.Shopkeeper.Speak(Shop.Shopkeeper.Lines.Welcome, 3.5f);
+            }
+            Logger.BeginSession();
         }
 
         private void OnDestroy()
