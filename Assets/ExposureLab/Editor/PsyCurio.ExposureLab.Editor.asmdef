@@ -1,0 +1,23 @@
+{
+    "name": "PsyCurio.ExposureLab.Editor",
+    "rootNamespace": "PsyCurio.ExposureLab",
+    "references": [
+        "PsyCurio.ExposureLab",
+        "PsyCurio.Shop",
+        "PsyCurio.Shop.Runtime",
+        "PsyCurio.Shop.Editor",
+        "Unity.TextMeshPro",
+        "UnityEngine.UI"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
