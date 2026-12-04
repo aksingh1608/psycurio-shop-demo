@@ -1,3 +1,4 @@
+using PsyCurio.Shop;
 using UnityEngine;
 
 [RequireComponent(typeof(Animator))]
@@ -11,13 +12,16 @@ public class Shopkeeper : MonoBehaviour, IClickable
     /// <summary>True while a persistent message (the receipt) is on screen.</summary>
     private bool persistentActive;
 
+    /// <summary>What she says. The June texts by default; a layer on top of the shop may swap them.</summary>
+    public ShopkeeperLines Lines { get; set; } = ShopkeeperLines.Default;
+
     private void Awake() => animator = GetComponent<Animator>();
 
     private void Start()
     {
         // Welcome the customer when the scene starts
         Wave();
-        Speak("Hey there! Welcome to my shop.", 3.5f);
+        Speak(Lines.Welcome, 3.5f);
     }
 
     public void OnClicked()
@@ -26,7 +30,7 @@ public class Shopkeeper : MonoBehaviour, IClickable
 
         // Don't wipe the receipt/question off the screen just for a greeting
         if (!persistentActive)
-            Speak("Hey there!", 2f);
+            Speak(Lines.Hello, 2f);
     }
 
     public void Wave() => animator.SetTrigger(WaveTrigger);

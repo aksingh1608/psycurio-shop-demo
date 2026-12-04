@@ -39,7 +39,7 @@ public class ShopManager : MonoBehaviour
     {
         if (cart.IsFull)
         {
-            shopkeeper.Speak("My counter is full!\nClick an item on the counter to remove it,\nreset, or check out.");
+            shopkeeper.Speak(shopkeeper.Lines.CounterFull);
             return;
         }
 
@@ -90,7 +90,7 @@ public class ShopManager : MonoBehaviour
     {
         if (cart.Count == 0)
         {
-            shopkeeper.Speak("You haven't picked anything yet!\nClick an item on the shelf.");
+            shopkeeper.Speak(shopkeeper.Lines.NothingPicked);
             return;
         }
         if (cart.State == CheckoutState.Shopping) BeginCheckout();
@@ -113,19 +113,19 @@ public class ShopManager : MonoBehaviour
         if (cart.Count == 0) return;
         cart.Cancel(); // only has an effect while the receipt question is open
         ClearCounter();
-        shopkeeper.Speak("All cleared!\nStart fresh whenever you like.", 3f);
+        shopkeeper.Speak(shopkeeper.Lines.Cleared, 3f);
     }
 
     private void BeginCheckout()
     {
         if (!cart.BeginCheckout()) return;
         if (checkoutLabel != null) checkoutLabel.text = "Yes, pack it up!";
-        shopkeeper.SpeakPersistent(GetReceiptText() + "\nShall I pack everything up for you?");
+        shopkeeper.SpeakPersistent(GetReceiptText() + "\n" + shopkeeper.Lines.PackQuestion);
     }
 
     private void CompletePurchase()
     {
-        string finalText = GetReceiptText() + "\nAll packed! Thank you —\nnext customer, please!";
+        string finalText = GetReceiptText() + "\n" + shopkeeper.Lines.Goodbye;
         if (!cart.Confirm()) return;
         ClearCounter();
         shopkeeper.Wave();
@@ -157,10 +157,10 @@ public class ShopManager : MonoBehaviour
         {
             cart.Cancel();
             if (checkoutLabel != null) checkoutLabel.text = "Checkout";
-            shopkeeper.Speak("Your counter is empty again —\npick something from the shelf!", 3f);
+            shopkeeper.Speak(shopkeeper.Lines.EmptyAgain, 3f);
             return;
         }
-        shopkeeper.SpeakPersistent(GetReceiptText() + "\nShall I pack everything up for you?");
+        shopkeeper.SpeakPersistent(GetReceiptText() + "\n" + shopkeeper.Lines.PackQuestion);
     }
 
     private IEnumerator FlyToSlot(Transform item, Transform slot, Collider col)
