@@ -45,6 +45,7 @@ public static partial class VisualPass
         EnsureFolder(MaterialFolder);
         SpeechBubbleFix();
         CameraComposition();
+        ProductMeshes();
         SupermarketShelf();
         PriceStrips();
         CC0Materials();
@@ -54,6 +55,7 @@ public static partial class VisualPass
 
     // Each later step lives in its own file (VisualPass.<Step>.cs); missing steps are skipped.
     static partial void CameraComposition();
+    static partial void ProductMeshes();
     static partial void SupermarketShelf();
     static partial void PriceStrips();
     static partial void CC0Materials();

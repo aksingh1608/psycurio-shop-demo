@@ -44,11 +44,11 @@ public static partial class VisualPass
         // Divider bar (Warentrenner) lying across the belt at its start.
         MetricBox(c, "Divider", new Vector3(BeltStartX + 0.09f, beltTop + 0.022f, midZ), new Vector3(0.045f, 0.045f, BeltFarZ - BeltNearZ - 0.06f), DividerMat);
 
-        // Items placed on the counter sit on the belt surface.
+        // Items (pivot at their base) placed on the counter stand on the belt surface.
         GameObject slots = FindInScene("CounterSlots");
         if (slots != null)
             foreach (Transform s in slots.transform)
-                s.position = new Vector3(s.position.x, beltTop + 0.08f, s.position.z);
+                s.SetPositionAndRotation(new Vector3(s.position.x, beltTop + 0.002f, s.position.z), Quaternion.identity);
 
         Register();
     }

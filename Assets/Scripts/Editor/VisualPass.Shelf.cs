@@ -50,13 +50,11 @@ public static partial class VisualPass
                     new Vector3(width - 2 * panel, 0.06f, 0.012f), GondolaDark);
         }
 
-        // Clickable products stand on the eye-level tier (bottom of their bounds on the board).
+        // Clickable products (pivot at their base) stand on the eye-level tier.
         foreach (ShelfItem item in Object.FindObjectsByType<ShelfItem>(FindObjectsSortMode.None))
         {
-            Bounds b = RendererBounds(item.gameObject);
-            float lift = TierTops[EyeTier] - b.min.y;
             Vector3 p = item.transform.position;
-            item.transform.position = new Vector3(p.x, p.y + lift, GondolaFront + 0.22f);
+            item.transform.position = new Vector3(p.x, TierTops[EyeTier], GondolaFront + 0.22f);
         }
     }
 
