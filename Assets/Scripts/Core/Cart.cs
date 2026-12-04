@@ -24,7 +24,7 @@ namespace PsyCurio.Shop
             Price = price;
         }
 
-        public override string ToString() => $"{Name} ({Price:F2})";
+        public override string ToString() => $"{Name} ({Money.Format(Price)})";
     }
 
     /// <summary>One receipt line: items with the same name grouped together.</summary>

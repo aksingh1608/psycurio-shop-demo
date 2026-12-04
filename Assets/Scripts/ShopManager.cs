@@ -196,10 +196,10 @@ public class ShopManager : MonoBehaviour
         foreach (CartLine line in cart.Lines)
         {
             sb.AppendLine(line.Quantity > 1
-                ? $"{line.Quantity}x {line.Name} – {line.LineTotal:F2} €"
-                : $"{line.Name} – {line.LineTotal:F2} €");
+                ? $"{line.Quantity}x {line.Name} – {Money.Format(line.LineTotal)}"
+                : $"{line.Name} – {Money.Format(line.LineTotal)}");
         }
-        sb.Append($"<b>Total: {cart.Total:F2} €</b>");
+        sb.Append($"<b>Total: {Money.Format(cart.Total)}</b>");
         return sb.ToString();
     }
 }

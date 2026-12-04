@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using System.Globalization;
 using TMPro;
 using UnityEditor;
 using UnityEngine;
@@ -7,7 +6,6 @@ using UnityEngine;
 /// <summary>Step 1.3: shelf-edge price strips (white plate, dark bold euro price, brand).</summary>
 public static partial class VisualPass
 {
-    private static readonly CultureInfo German = CultureInfo.GetCultureInfo("de-DE");
 
     /// <summary>Fictional brand shown on the price strip, per ItemData name.</summary>
     private static readonly Dictionary<string, string> Brands = new()
@@ -52,7 +50,7 @@ public static partial class VisualPass
             string brand = Brands.TryGetValue(item.data.itemName, out string b2) ? b2 : item.data.itemName;
             Text3D(strip, "Brand", brand, new Vector3(0, 0.031f, -0.008f), 0.26f, FontStyles.Normal,
                 new Vector2(StripWidth - 0.02f, 0.025f));
-            Text3D(strip, "Price", item.data.price.ToString("0.00", German) + " €", new Vector3(0, -0.013f, -0.008f),
+            Text3D(strip, "Price", PsyCurio.Shop.Money.Format(item.data.price), new Vector3(0, -0.013f, -0.008f),
                 0.72f, FontStyles.Bold, new Vector2(StripWidth - 0.02f, 0.07f));
         }
     }
