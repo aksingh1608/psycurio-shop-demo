@@ -13,7 +13,7 @@ public static partial class VisualPass
     private const float GondolaHeight = 2.0f;
     private const float TierThickness = 0.035f;
     /// <summary>Top surfaces of the tiers; index 2 is the eye-level (clickable) tier.</summary>
-    private static readonly float[] TierTops = { 0.14f, 0.53f, 0.95f, 1.55f };
+    private static readonly float[] TierTops = { 0.12f, 0.52f, 0.95f, 1.50f };
     private const int EyeTier = 2;
 
     private static Material GondolaMetal => LitMaterial("Gondola_PaintedMetal", new Color(0.88f, 0.87f, 0.84f), 0.3f, 0.1f);

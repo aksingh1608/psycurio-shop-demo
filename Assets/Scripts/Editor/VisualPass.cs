@@ -47,6 +47,7 @@ public static partial class VisualPass
         CameraComposition();
         ProductMeshes();
         SupermarketShelf();
+        ShelfFiller();
         PriceStrips();
         CC0Materials();
         CheckoutCounter();
@@ -57,6 +58,7 @@ public static partial class VisualPass
     static partial void CameraComposition();
     static partial void ProductMeshes();
     static partial void SupermarketShelf();
+    static partial void ShelfFiller();
     static partial void PriceStrips();
     static partial void CC0Materials();
     static partial void CheckoutCounter();

@@ -46,19 +46,20 @@ public static partial class VisualPass
             strip.localScale = Vector3.one;
 
             Box(strip, "Plate", Vector3.zero, new Vector3(StripWidth, StripHeight, 0.012f), plateMat);
-            Box(strip, "Accent", new Vector3(0, StripHeight * 0.5f - 0.009f, -0.0065f),
-                new Vector3(StripWidth, 0.018f, 0.002f), accentMat);
+            Box(strip, "Accent", new Vector3(0, StripHeight * 0.5f - 0.006f, -0.0065f),
+                new Vector3(StripWidth, 0.012f, 0.002f), accentMat);
 
             string brand = Brands.TryGetValue(item.data.itemName, out string b2) ? b2 : item.data.itemName;
-            Text3D(strip, "Brand", brand, new Vector3(0, 0.068f, -0.008f), 0.30f, FontStyles.Normal,
-                new Vector2(StripWidth - 0.02f, 0.035f));
-            Text3D(strip, "Price", item.data.price.ToString("0.00", German) + " €", new Vector3(0, -0.040f, -0.008f),
-                1.0f, FontStyles.Bold, new Vector2(StripWidth - 0.02f, 0.10f));
+            Text3D(strip, "Brand", brand, new Vector3(0, 0.031f, -0.008f), 0.26f, FontStyles.Normal,
+                new Vector2(StripWidth - 0.02f, 0.025f));
+            Text3D(strip, "Price", item.data.price.ToString("0.00", German) + " €", new Vector3(0, -0.013f, -0.008f),
+                0.72f, FontStyles.Bold, new Vector2(StripWidth - 0.02f, 0.07f));
         }
     }
 
-    private const float StripWidth = 0.42f;
-    private const float StripHeight = 0.20f;
+    // Slim enough not to hide the tier below, large enough to read the price from the aisle.
+    private const float StripWidth = 0.32f;
+    private const float StripHeight = 0.11f;
 
     /// <summary>Bounds of the board the clickable items stand on.</summary>
     private static Bounds ShelfBoardBounds(ShelfItem item)
