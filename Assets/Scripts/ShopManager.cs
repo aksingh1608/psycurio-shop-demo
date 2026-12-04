@@ -31,6 +31,7 @@ public class ShopManager : MonoBehaviour
     {
         Instance = this;
         cart = new Cart(maxItems);
+        cart.Changed += UpdateButtons; // every add, remove, clear, confirm and state change
         UpdateButtons();
     }
 
@@ -143,9 +144,9 @@ public class ShopManager : MonoBehaviour
 
     private void UpdateButtons()
     {
-        bool hasItems = cart.Count > 0;
-        if (checkoutButton != null) checkoutButton.SetActive(hasItems);
-        if (resetButton != null) resetButton.SetActive(hasItems);
+        bool visible = CheckoutButtons.Visible(cart);
+        if (checkoutButton != null) checkoutButton.SetActive(visible);
+        if (resetButton != null) resetButton.SetActive(visible);
     }
 
     private void RefreshSpeech()
