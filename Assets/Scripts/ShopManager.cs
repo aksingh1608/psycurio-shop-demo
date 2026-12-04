@@ -37,6 +37,13 @@ public class ShopManager : MonoBehaviour
     public Cart Cart => cart;
     public Shopkeeper Shopkeeper => shopkeeper;
 
+    /// <summary>Items in flight and everything the shopkeeper says.</summary>
+    public ShopActivity Activity { get; } = new ShopActivity();
+
+    /// <summary>Nothing going on: browsing, no item flying, no gate running, no gesture.</summary>
+    public bool IsIdle => cart != null &&
+        Activity.IsIdle(cart.State, gateOpen, shopkeeper != null && shopkeeper.IsGesturing);
+
     /// <summary>Optional step between a confirmed purchase and the goodbye. Null: goodbye right away.</summary>
     public ICheckoutGate CheckoutGate { get; set; }
 
@@ -62,6 +69,7 @@ public class ShopManager : MonoBehaviour
         cart.CheckoutConfirmed += snapshot => CheckoutConfirmed?.Invoke(snapshot);
         cart.CheckoutCancelled += () => CheckoutCancelled?.Invoke();
         cart.Cleared += count => CartCleared?.Invoke(count);
+        if (shopkeeper != null) shopkeeper.Activity = Activity;
         UpdateButtons();
     }
 
@@ -227,6 +235,7 @@ public class ShopManager : MonoBehaviour
     private IEnumerator FlyToSlot(Transform item, Transform slot, Collider col)
     {
         if (whooshClip) audioSource.PlayOneShot(whooshClip);
+        Activity.FlightStarted();
 
         Vector3 start = item.position;
         float t = 0f;
@@ -235,13 +244,14 @@ public class ShopManager : MonoBehaviour
             t += Time.deltaTime / flyDuration;
             float eased = Mathf.Clamp01(t);
             eased = eased * eased * (3f - 2f * eased);
-            if (item == null) yield break;
+            if (item == null) { Activity.FlightEnded(); yield break; }
             Vector3 pos = Vector3.Lerp(start, slot.position, eased);
             pos.y += arcHeight * 4f * eased * (1f - eased);
             item.position = pos;
             item.Rotate(Vector3.up, 360f * Time.deltaTime);
             yield return null;
         }
+        Activity.FlightEnded();
         if (item == null) yield break;
         item.SetPositionAndRotation(slot.position, slot.rotation);
         if (col != null) col.enabled = true;
