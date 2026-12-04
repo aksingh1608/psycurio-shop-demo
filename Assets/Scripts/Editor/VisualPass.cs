@@ -52,6 +52,7 @@ public static partial class VisualPass
         CC0Materials();
         CheckoutCounter();
         CeilingAndSignage();
+        IndoorLighting();
     }
 
     // Each later step lives in its own file (VisualPass.<Step>.cs); missing steps are skipped.
@@ -63,6 +64,7 @@ public static partial class VisualPass
     static partial void CC0Materials();
     static partial void CheckoutCounter();
     static partial void CeilingAndSignage();
+    static partial void IndoorLighting();
 
     // Step 1.1: speech bubble -------------------------------------------------
 

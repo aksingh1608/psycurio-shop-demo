@@ -113,7 +113,7 @@ public static partial class VisualPass
     /// <summary>Two layers of slightly irregular low-poly apples merged into one mesh (0.70 x 0.40 m).</summary>
     private static Mesh ApplePileMesh()
     {
-        var verts = new List<Vector3>(); var norms = new List<Vector3>(); var tris = new List<int>();
+        var verts = new List<Vector3>(); var norms = new List<Vector3>(); var uvs = new List<Vector2>(); var tris = new List<int>();
         const int lon = 12, lat = 8;
         const float r = 0.04f;
         int k = 0;
@@ -140,6 +140,7 @@ public static partial class VisualPass
                             float rr = r * (1f - 0.18f * Mathf.Pow(Mathf.Abs(Mathf.Cos(th)), 6));
                             verts.Add(c + new Vector3(n.x * rr, n.y * rr * squash, n.z * rr));
                             norms.Add(n);
+                            uvs.Add(new Vector2((float)b / lon, (float)a / lat)); // the baker needs UVs
                         }
                     }
                     for (int a = 0; a < lat; a++)
@@ -150,7 +151,7 @@ public static partial class VisualPass
                         }
                 }
         Mesh m = MeshAsset("Filler_ApplePile");
-        m.SetVertices(verts); m.SetNormals(norms); m.SetTriangles(tris, 0);
+        m.SetVertices(verts); m.SetNormals(norms); m.SetUVs(0, uvs); m.SetTriangles(tris, 0);
         m.RecalculateBounds();
         UnityEditor.EditorUtility.SetDirty(m);
         return m;

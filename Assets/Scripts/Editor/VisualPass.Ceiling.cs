@@ -12,6 +12,7 @@ public static partial class VisualPass
     private static readonly Vector2[] LedPanels =
     {
         new(-2.3f, 1.6f), new(2.4f, 1.6f), new(-2.3f, -1.6f), new(2.4f, -1.6f),
+        new(-2.3f, 3.2f), new(3.2f, 3.2f), // over the shelf front and the cashier
     };
     private static readonly Vector2 LedPanelSize = new(1.2f, 0.6f);
 
