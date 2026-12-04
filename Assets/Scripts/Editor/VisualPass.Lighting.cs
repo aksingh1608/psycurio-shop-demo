@@ -18,7 +18,10 @@ using UnityEngine.Rendering.Universal;
 public static partial class VisualPass
 {
     private const string LightingSettingsPath = "Assets/Scenes/ShopScene_Lighting.lighting";
-    private const float AreaIntensity = 16f;
+    private const float AreaIntensity = 26f;
+    /// <summary>Cool white like supermarket LED panels (about 6000 K).</summary>
+    private const float LightKelvin = 6000f;
+    private static Color LightColor => Mathf.CorrelatedColorTemperatureToRGB(LightKelvin);
 
     [MenuItem("Tools/PsyCurio/Apply Visual Pass and Bake Lighting")]
     public static void ApplyAndBake()
@@ -53,7 +56,7 @@ public static partial class VisualPass
             l.type = LightType.Rectangle;
             l.areaSize = LedPanelSize;
             l.lightmapBakeType = LightmapBakeType.Baked;
-            l.color = new Color(1f, 0.96f, 0.9f);
+            l.color = LightColor;
             l.intensity = AreaIntensity;
             l.range = 8f;
         }
@@ -62,8 +65,8 @@ public static partial class VisualPass
         foreach (Light l in Object.FindObjectsByType<Light>(FindObjectsSortMode.None))
         {
             if (l.type != LightType.Directional) continue;
-            l.intensity = 0.45f;
-            l.color = new Color(1f, 0.97f, 0.92f);
+            l.intensity = 0.55f;
+            l.color = LightColor;
             l.shadows = LightShadows.Soft;
             l.shadowStrength = 0.6f;
             l.lightmapBakeType = LightmapBakeType.Realtime;
@@ -71,9 +74,9 @@ public static partial class VisualPass
         }
 
         RenderSettings.ambientMode = AmbientMode.Trilight;
-        RenderSettings.ambientSkyColor = new Color(0.42f, 0.42f, 0.41f);
-        RenderSettings.ambientEquatorColor = new Color(0.36f, 0.34f, 0.31f);
-        RenderSettings.ambientGroundColor = new Color(0.22f, 0.20f, 0.18f);
+        RenderSettings.ambientSkyColor = new Color(0.50f, 0.52f, 0.54f);
+        RenderSettings.ambientEquatorColor = new Color(0.42f, 0.43f, 0.44f);
+        RenderSettings.ambientGroundColor = new Color(0.26f, 0.26f, 0.26f);
 
         Lightmapping.lightingSettings = LightingSettingsAsset();
         MarkStatic();

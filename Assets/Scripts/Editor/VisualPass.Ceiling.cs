@@ -29,7 +29,7 @@ public static partial class VisualPass
         {
             Material m = LitMaterial("Ceiling_LED", Color.white, 0.2f);
             m.EnableKeyword("_EMISSION");
-            m.SetColor("_EmissionColor", new Color(1f, 0.97f, 0.92f) * 2.2f);
+            m.SetColor("_EmissionColor", Mathf.CorrelatedColorTemperatureToRGB(LightKelvin) * 3.2f);
             m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.BakedEmissive;
             return m;
         }

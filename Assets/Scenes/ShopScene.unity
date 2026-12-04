@@ -20,9 +20,9 @@ RenderSettings:
   m_FogDensity: 0.01
   m_LinearFogStart: 0
   m_LinearFogEnd: 300
-  m_AmbientSkyColor: {r: 0.42, g: 0.42, b: 0.41, a: 1}
-  m_AmbientEquatorColor: {r: 0.36, g: 0.34, b: 0.31, a: 1}
-  m_AmbientGroundColor: {r: 0.22, g: 0.2, b: 0.18, a: 1}
+  m_AmbientSkyColor: {r: 0.5, g: 0.52, b: 0.54, a: 1}
+  m_AmbientEquatorColor: {r: 0.42, g: 0.43, b: 0.44, a: 1}
+  m_AmbientGroundColor: {r: 0.26, g: 0.26, b: 0.26, a: 1}
   m_AmbientIntensity: 1
   m_AmbientMode: 1
   m_SubtractiveShadowColor: {r: 0.42, g: 0.478, b: 0.627, a: 1}
@@ -1471,8 +1471,8 @@ Light:
   m_Enabled: 1
   serializedVersion: 12
   m_Type: 3
-  m_Color: {r: 1, g: 0.96, b: 0.9, a: 1}
-  m_Intensity: 16
+  m_Color: {r: 1, g: 0.8953398, b: 0.8676105, a: 1}
+  m_Intensity: 26
   m_Range: 8
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
@@ -5011,8 +5011,8 @@ Light:
   m_Enabled: 1
   serializedVersion: 12
   m_Type: 3
-  m_Color: {r: 1, g: 0.96, b: 0.9, a: 1}
-  m_Intensity: 16
+  m_Color: {r: 1, g: 0.8953398, b: 0.8676105, a: 1}
+  m_Intensity: 26
   m_Range: 8
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
@@ -6051,8 +6051,8 @@ Light:
   m_Enabled: 1
   serializedVersion: 12
   m_Type: 1
-  m_Color: {r: 1, g: 0.97, b: 0.92, a: 1}
-  m_Intensity: 0.45
+  m_Color: {r: 1, g: 0.8953398, b: 0.8676105, a: 1}
+  m_Intensity: 0.55
   m_Range: 10
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
@@ -13296,8 +13296,8 @@ Light:
   m_Enabled: 1
   serializedVersion: 12
   m_Type: 3
-  m_Color: {r: 1, g: 0.96, b: 0.9, a: 1}
-  m_Intensity: 16
+  m_Color: {r: 1, g: 0.8953398, b: 0.8676105, a: 1}
+  m_Intensity: 26
   m_Range: 8
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
@@ -13513,8 +13513,8 @@ Light:
   m_Enabled: 1
   serializedVersion: 12
   m_Type: 3
-  m_Color: {r: 1, g: 0.96, b: 0.9, a: 1}
-  m_Intensity: 16
+  m_Color: {r: 1, g: 0.8953398, b: 0.8676105, a: 1}
+  m_Intensity: 26
   m_Range: 8
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
@@ -21825,8 +21825,8 @@ Light:
   m_Enabled: 1
   serializedVersion: 12
   m_Type: 3
-  m_Color: {r: 1, g: 0.96, b: 0.9, a: 1}
-  m_Intensity: 16
+  m_Color: {r: 1, g: 0.8953398, b: 0.8676105, a: 1}
+  m_Intensity: 26
   m_Range: 8
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
@@ -24027,8 +24027,8 @@ Light:
   m_Enabled: 1
   serializedVersion: 12
   m_Type: 3
-  m_Color: {r: 1, g: 0.96, b: 0.9, a: 1}
-  m_Intensity: 16
+  m_Color: {r: 1, g: 0.8953398, b: 0.8676105, a: 1}
+  m_Intensity: 26
   m_Range: 8
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
