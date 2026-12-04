@@ -14,7 +14,8 @@ public static class BuildScript
     [MenuItem("Tools/PsyCurio/Build Android APK")]
     public static void BuildAndroid()
     {
-        string[] scenes = EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).ToArray();
+        // Enabled scenes that exist: an optional scene removed from the project is skipped, not an error.
+        string[] scenes = EditorBuildSettings.scenes.Where(s => s.enabled && File.Exists(s.path)).Select(s => s.path).ToArray();
         string output = Path.Combine("Builds", "Android", "PsyCurioShop.apk");
         Directory.CreateDirectory(Path.GetDirectoryName(output));
 
