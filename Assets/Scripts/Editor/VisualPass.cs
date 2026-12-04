@@ -43,8 +43,9 @@ public static partial class VisualPass
     {
         EnsureFolder(ArtFolder);
         EnsureFolder(MaterialFolder);
-        SpeechBubbleFix();
         CameraComposition();
+        SpeechBubbleFix();
+        HintBar();
         ProductMeshes();
         SupermarketShelf();
         ShelfFiller();
@@ -57,6 +58,8 @@ public static partial class VisualPass
 
     // Each later step lives in its own file (VisualPass.<Step>.cs); missing steps are skipped.
     static partial void CameraComposition();
+    static partial void SpeechBubbleFix();
+    static partial void HintBar();
     static partial void ProductMeshes();
     static partial void SupermarketShelf();
     static partial void ShelfFiller();
@@ -65,57 +68,6 @@ public static partial class VisualPass
     static partial void CheckoutCounter();
     static partial void CeilingAndSignage();
     static partial void IndoorLighting();
-
-    // Step 1.1: speech bubble -------------------------------------------------
-
-    private static void SpeechBubbleFix()
-    {
-        var bubble = Object.FindAnyObjectByType<SpeechBubble>(FindObjectsInactive.Include);
-        var keeper = Object.FindAnyObjectByType<Shopkeeper>(FindObjectsInactive.Include);
-        if (bubble == null || keeper == null) { Debug.LogWarning("[VisualPass] Speech bubble or shopkeeper missing"); return; }
-
-        var rt = (RectTransform)bubble.transform;
-        // Above the shopkeeper's head, shifted toward the counter so it stays inside the frame.
-        rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0f);
-        rt.sizeDelta = new Vector2(620, 430);
-        rt.localScale = Vector3.one * 0.0024f;
-        rt.position = keeper.transform.position + BubbleOffset;
-        rt.rotation = Quaternion.LookRotation(rt.position - Camera.main.transform.position);
-
-        Transform plateT = FindOrCreateChild(rt, "Plate");
-        if (!plateT.TryGetComponent(out Image plate)) plate = plateT.gameObject.AddComponent<Image>();
-        plate.transform.SetSiblingIndex(0);
-        Stretch((RectTransform)plate.transform);
-        plate.sprite = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/UISprite.psd");
-        plate.type = Image.Type.Sliced;
-        plate.pixelsPerUnitMultiplier = 0.25f; // softer, larger corner radius
-        plate.color = new Color(0.99f, 0.98f, 0.95f, 1f);
-        plate.raycastTarget = false;
-        if (!plate.TryGetComponent(out Outline outline)) outline = plate.gameObject.AddComponent<Outline>();
-        outline.effectColor = new Color(0.2f, 0.22f, 0.25f, 0.9f);
-        outline.effectDistance = new Vector2(4, -4);
-
-        TextMeshProUGUI label = bubble.GetComponentInChildren<TextMeshProUGUI>(true);
-        if (label != null)
-        {
-            var lrt = label.rectTransform;
-            Stretch(lrt);
-            label.margin = new Vector4(30, 22, 30, 22);
-            label.color = new Color(0.10f, 0.11f, 0.13f, 1f);
-            label.fontStyle = FontStyles.Normal;
-            label.alignment = TextAlignmentOptions.Center;
-            label.enableAutoSizing = true;
-            label.fontSizeMin = 20;
-            label.fontSizeMax = 40;
-            label.lineSpacing = 0;
-            label.overflowMode = TextOverflowModes.Overflow;
-            label.transform.SetAsLastSibling();
-        }
-        EditorUtility.SetDirty(bubble);
-    }
-
-    /// <summary>World offset of the bubble's bottom centre from the shopkeeper's feet.</summary>
-    private static readonly Vector3 BubbleOffset = new(-1.2f, 1.95f, -0.45f);
 
     // Helpers -----------------------------------------------------------------
 

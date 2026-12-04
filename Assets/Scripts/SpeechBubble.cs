@@ -10,9 +10,11 @@ public class SpeechBubble : MonoBehaviour
 
     private void Awake() => cam = Camera.main;
 
+    // Parallel to the camera's image plane, so the bubble reads square instead of skewed
+    // in perspective (looking at the camera position tilts it when it is off-centre).
     private void LateUpdate()
     {
-        transform.rotation = Quaternion.LookRotation(transform.position - cam.transform.position);
+        if (cam != null) transform.rotation = cam.transform.rotation;
     }
 
     public void Show(string text, float duration)
