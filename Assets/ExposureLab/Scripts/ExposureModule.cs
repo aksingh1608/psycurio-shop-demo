@@ -10,13 +10,14 @@ namespace PsyCurio.ExposureLab
     /// the unchanged core ShopScene, then attaches to the shop only through the shop's neutral
     /// extension points. The core scene and code know nothing about it.
     /// </summary>
-    public class ExposureModule : MonoBehaviour
+    public class ExposureModule : MonoBehaviour, ICheckoutGate
     {
         public const string ShopSceneName = "ShopScene";
 
         public static ExposureModule Instance { get; private set; }
 
         public SessionLogger Logger { get; private set; }
+        public SudsPrompt Suds { get; private set; }
         public ShopManager Shop { get; private set; }
 
         private void Awake()
@@ -60,12 +61,36 @@ namespace PsyCurio.ExposureLab
 
             Logger.BeginSession();
 
+            // SUDS rating between the confirmed purchase and the shopkeeper's goodbye.
+            Suds = gameObject.AddComponent<SudsPrompt>();
+            Suds.EnsureBuilt();
+            Shop.CheckoutGate = this;
+
+            ClickManager.WorldInputBlocked = BlocksWorldInput.IsPointerOverBlockingUi;
+        }
+
+        /// <summary>Shows the SUDS prompt before the goodbye. No prompt without a running session
+        /// (after End session), because the rating would be lost.</summary>
+        void ICheckoutGate.Run(System.Action proceed)
+        {
+            if (Logger == null || !Logger.IsRunning)
+            {
+                proceed();
+                return;
+            }
+            Suds.Show(rating =>
+            {
+                Logger.RecordSuds(rating);
+                proceed();
+            });
         }
 
         private void OnDestroy()
         {
+            if (Shop != null && ReferenceEquals(Shop.CheckoutGate, this)) Shop.CheckoutGate = null;
             if (Instance == this)
             {
+                ClickManager.WorldInputBlocked = null;
                 Instance = null;
             }
         }
