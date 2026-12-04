@@ -1,4 +1,5 @@
 using System.IO;
+using System.Linq;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -53,7 +54,23 @@ namespace PsyCurio.ExposureLab.EditorTools
 
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene, LabScenePath);
+            AddToBuildSettings();
             Debug.Log("[ExposureLab] Lab scene saved: " + LabScenePath);
+        }
+
+        /// <summary>Lists the lab scene in Build Settings right after the core ShopScene, which stays
+        /// scene 0 (the APK starts the core task). Unchanged if it is already there.</summary>
+        public static void AddToBuildSettings()
+        {
+            const string core = "Assets/Scenes/ShopScene.unity";
+            var scenes = EditorBuildSettings.scenes.Where(s => s.path != LabScenePath).ToList();
+            int coreIndex = scenes.FindIndex(s => s.path == core);
+            if (coreIndex < 0) { scenes.Insert(0, new EditorBuildSettingsScene(core, true)); coreIndex = 0; }
+            scenes.Insert(coreIndex + 1, new EditorBuildSettingsScene(LabScenePath, true));
+            if (scenes.Select(s => s.path).SequenceEqual(EditorBuildSettings.scenes.Select(s => s.path)) &&
+                EditorBuildSettings.scenes.All(s => s.enabled)) return;
+            EditorBuildSettings.scenes = scenes.ToArray();
+            AssetDatabase.SaveAssets();
         }
 
         /// <summary>The rules asset; created with the placeholder defaults if missing, never overwritten,
