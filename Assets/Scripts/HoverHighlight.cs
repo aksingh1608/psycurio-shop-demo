@@ -1,6 +1,6 @@
 using UnityEngine;
 
-/// <summary>Grows the object slightly while the mouse hovers it — click affordance.</summary>
+/// <summary>Grows the object slightly while the mouse hovers it, as a click affordance.</summary>
 public class HoverHighlight : MonoBehaviour
 {
     [SerializeField] private float hoverScale = 1.15f;
