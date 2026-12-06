@@ -11,6 +11,8 @@ using UnityEngine.UI;
 /// - text that does not fit its box (clipped, truncated or spilling out),
 /// - screen UI that reaches past the screen edge,
 /// - content that spills out of the panel it belongs to,
+/// - clickable shop objects (IClickable) hidden under UI that takes the click, or outside the
+///   shop camera's view,
 /// - UI blocks that overlap, within one canvas or across canvases (a text lying on its own
 ///   backing panel is a label, not an overlap).
 /// A block is a direct child of a screen canvas that draws something; a child that only groups
@@ -37,8 +39,9 @@ public static class UiLayoutCheck
         if (issues.Count > 0 && Application.isBatchMode) EditorApplication.Exit(1);
     }
 
-    /// <summary>Checks every active screen canvas as rendered by <paramref name="uiCamera"/>.</summary>
-    public static void Run(string view, Camera uiCamera)
+    /// <summary>Checks every active screen canvas as rendered by <paramref name="uiCamera"/>; with the
+    /// shop camera and the render size also whether clickable objects stay visible and clickable.</summary>
+    public static void Run(string view, Camera uiCamera, Camera worldCamera = null, int width = 0, int height = 0)
     {
         checkedViews++;
         Canvas.ForceUpdateCanvases();
@@ -72,6 +75,10 @@ public static class UiLayoutCheck
             }
         }
 
+        if (worldCamera != null && width > 0 && height > 0)
+            CheckClickables(view, worldCamera, width, height,
+                blocks.Where(b => !modal.Contains(b.canvas)).Select(b => (b.rt, b.rect)).ToList());
+
         for (int i = 0; i < blocks.Count; i++)
             for (int j = i + 1; j < blocks.Count; j++)
             {
@@ -91,6 +98,55 @@ public static class UiLayoutCheck
                 if (overlap.width > Tolerance && overlap.height > Tolerance)
                     Report(view, $"{Path(a.rt)} overlaps {Path(b.rt)} by {overlap.width:0}x{overlap.height:0} px");
             }
+    }
+
+    /// <summary>Every clickable object must lie in the shop camera's view and not under UI that
+    /// takes the click (a raycast target at least half opaque).</summary>
+    private static void CheckClickables(string view, Camera cam, int width, int height,
+        List<(RectTransform rt, Rect rect)> blocks)
+    {
+        Rect vr = cam.rect;
+        cam.aspect = width * vr.width / (height * vr.height); // as rendered
+        try
+        {
+            var hidden = new Dictionary<string, List<string>>();
+            foreach (MonoBehaviour mb in Object.FindObjectsByType<MonoBehaviour>(FindObjectsSortMode.InstanceID))
+            {
+                if (mb is not IClickable || !mb.isActiveAndEnabled) continue;
+                Collider col = mb.GetComponentInChildren<Collider>();
+                Renderer ren = mb.GetComponentInChildren<Renderer>();
+                if (col == null && ren == null) continue;
+                Vector3 centre = col != null ? col.bounds.center : ren.bounds.center;
+                Vector3 vp = cam.WorldToViewportPoint(centre);
+                string name = mb.gameObject.name;
+                string where;
+                if (vp.z <= 0 || vp.x < 0 || vp.x > 1 || vp.y < 0 || vp.y > 1) where = "outside the shop camera's view";
+                else
+                {
+                    var p = new Vector2((vr.x + vp.x * vr.width) * width, (vr.y + vp.y * vr.height) * height);
+                    where = null;
+                    foreach (var b in blocks)
+                    {
+                        Graphic g = b.rt.GetComponent<Graphic>();
+                        if (g != null && g.raycastTarget && g.color.a >= 0.5f && b.rect.Contains(p))
+                        {
+                            where = "under " + Path(b.rt);
+                            break;
+                        }
+                    }
+                    if (where == null) continue;
+                }
+                if (!hidden.TryGetValue(where, out List<string> names)) hidden[where] = names = new List<string>();
+                names.Add(name);
+            }
+            foreach (var kv in hidden)
+                Report(view, $"{kv.Value.Count} clickable object(s) {kv.Key}: " +
+                             string.Join(", ", kv.Value.Distinct().Take(6)) + (kv.Value.Distinct().Count() > 6 ? ", ..." : ""));
+        }
+        finally
+        {
+            cam.ResetAspect();
+        }
     }
 
     private static void CheckText(string view, TMP_Text text, bool onScreen, Camera cam, Rect screen)

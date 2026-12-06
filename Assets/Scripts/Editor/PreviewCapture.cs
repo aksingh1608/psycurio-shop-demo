@@ -121,7 +121,7 @@ public static class PreviewCapture
         Canvas.ForceUpdateCanvases();
         Render(main, path); // warm-up: the first frame after posing has stale skinning
         Render(main, path);
-        UiLayoutCheck.Run($"{Width}x{Height} {Path.GetFileName(path)}", uiCamera);
+        UiLayoutCheck.Run($"{Width}x{Height} {Path.GetFileName(path)}", uiCamera, main, Width, Height);
     }
 
     private static Camera uiCamera;
@@ -137,6 +137,7 @@ public static class PreviewCapture
         var go = new GameObject("PreviewUiCamera");
         uiCamera = go.AddComponent<Camera>();
         uiCamera.CopyFrom(main);
+        uiCamera.rect = new Rect(0, 0, 1, 1); // screen UI covers the whole frame, even if the shop view does not
         uiCamera.cullingMask = 1 << ui;
         uiCamera.clearFlags = CameraClearFlags.SolidColor;
         uiCamera.backgroundColor = Color.clear;
@@ -271,10 +272,13 @@ public static class PreviewCapture
     {
         var rt = new RenderTexture(Width, Height, 24, RenderTextureFormat.ARGB32) { antiAliasing = 4 };
         RenderTexture prevTarget = cam.targetTexture;
-        float prevAspect = cam.aspect;
         try
         {
-            cam.aspect = (float)Width / Height;
+            // Aspect of the camera's viewport (a layer may draw the shop in part of the screen).
+            cam.aspect = Width * cam.rect.width / (Height * cam.rect.height);
+            RenderTexture.active = rt;
+            GL.Clear(true, true, Color.black); // outside a partial viewport
+            RenderTexture.active = null;
             cam.targetTexture = rt; // camera-space canvases size themselves to the target
             Canvas.ForceUpdateCanvases();
             var request = new RenderPipeline.StandardRequest { destination = rt };
@@ -298,7 +302,7 @@ public static class PreviewCapture
         {
             RenderTexture.active = null;
             cam.targetTexture = prevTarget;
-            cam.aspect = prevAspect;
+            cam.ResetAspect(); // back to following the screen
             rt.Release();
             Object.DestroyImmediate(rt);
         }
