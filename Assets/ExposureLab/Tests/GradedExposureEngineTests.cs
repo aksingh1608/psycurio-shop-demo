@@ -41,11 +41,30 @@ namespace PsyCurio.ExposureLab.Tests
         }
 
         [Test]
-        public void NothingSuggested_BeforeWindowRatings()
+        public void StepUp_NeedsWindowRatings()
         {
             var engine = EngineAt(1);
             Assert.IsNull(Rate(engine, 10, 10));
             Assert.IsNull(engine.Current);
+        }
+
+        [Test]
+        public void SingleHighRating_SuggestsStepDownAtOnce()
+        {
+            Suggestion s = EngineAt(3).AddRating(85);
+
+            Assert.IsNotNull(s);
+            Assert.AreEqual(SuggestionDirection.StepDown, s.Direction);
+            Assert.AreEqual(2, s.ToLevel);
+        }
+
+        [Test]
+        public void HighRatingRightAfterALevelChange_StillStepsDown()
+        {
+            var engine = EngineAt(2);
+            Rate(engine, 10, 10);
+            engine.SetLevel(3);
+            Assert.AreEqual(SuggestionDirection.StepDown, engine.AddRating(90).Direction);
         }
 
         [Test]
@@ -113,6 +132,7 @@ namespace PsyCurio.ExposureLab.Tests
         [Test]
         public void BottomOfLadder_NeverSuggestsDown()
         {
+            Assert.IsNull(Rate(EngineAt(0), 80));
             Assert.IsNull(Rate(EngineAt(0), 80, 90, 95));
         }
 
@@ -127,7 +147,7 @@ namespace PsyCurio.ExposureLab.Tests
 
             Assert.IsNull(engine.Current);
             Assert.AreEqual(0, engine.RatingsAtLevel.Count);
-            Assert.IsNull(Rate(engine, 10, 10));
+            Assert.IsNull(Rate(engine, 10, 10)); // a step up needs 3 new ratings at the new level
         }
 
         [Test]

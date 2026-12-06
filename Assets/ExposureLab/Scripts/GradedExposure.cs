@@ -91,9 +91,10 @@ namespace PsyCurio.ExposureLab
     /// <summary>
     /// Suggests the next step of a graded exposure from the SUDS ratings at the current ladder
     /// level. It only suggests; the therapist applies or dismisses. Rules:
-    /// nothing until <see cref="SuggestionRules.Window"/> ratings exist at the current level;
-    /// latest rating above High: one step down (has priority); the last Window ratings all below
-    /// Low: one step up; never past either end of the ladder; ratings reset when the level changes.
+    /// safety first, any single rating above High suggests one step down at once (priority);
+    /// one step up needs <see cref="SuggestionRules.Window"/> ratings at the current level, the
+    /// last Window all below Low; never past either end of the ladder; ratings reset when the
+    /// level changes.
     /// Plain C# so it can be tested.
     /// </summary>
     public sealed class GradedExposureEngine
@@ -139,7 +140,7 @@ namespace PsyCurio.ExposureLab
         public static Suggestion Evaluate(SuggestionRules rules, int level, IReadOnlyList<int> ratingsAtLevel)
         {
             if (level < 0 || level >= rules.Ladder.Count) return null;
-            if (ratingsAtLevel.Count < rules.Window) return null;
+            if (ratingsAtLevel.Count == 0) return null;
 
             int latest = ratingsAtLevel[ratingsAtLevel.Count - 1];
             if (latest > rules.High)
@@ -150,6 +151,7 @@ namespace PsyCurio.ExposureLab
                     $"Latest SUDS {latest} is above {rules.High}. Suggest one step down: {down.Label}.");
             }
 
+            if (ratingsAtLevel.Count < rules.Window) return null;
             IEnumerable<int> recent = ratingsAtLevel.Skip(ratingsAtLevel.Count - rules.Window).ToArray();
             if (recent.All(r => r < rules.Low))
             {

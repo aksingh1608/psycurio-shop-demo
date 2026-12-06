@@ -69,7 +69,8 @@ namespace PsyCurio.ExposureLab
             if (Engine.Level < 0) return "Current setting is not on the ladder, so there are no suggestions.";
             int have = Engine.RatingsAtLevel.Count, need = Engine.Rules.Window;
             return have < need
-                ? $"No suggestion yet: {have} of {need} SUDS ratings at {Engine.Rules.Ladder[Engine.Level].Label}."
+                ? $"No suggestion yet: {have} of {need} SUDS at {Engine.Rules.Ladder[Engine.Level].Label} for a step up. " +
+                  $"Any SUDS above {Engine.Rules.High} suggests a step down at once."
                 : "No suggestion: recent SUDS are in the working range.";
         }
     }
