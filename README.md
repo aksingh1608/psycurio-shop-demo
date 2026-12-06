@@ -35,7 +35,7 @@ This is the task as briefed, revised after the June review. It lives in `Assets/
 
 **Effects.** A bought item flies from the shelf to its counter slot on an arc with a spin, a particle burst plays when it lands, and there is a whoosh during the flight and a pop on landing and removal (CC0 sounds by Kenney).
 
-**Unit tests.** The cart and checkout logic is plain C# without engine references (`PsyCurio.Shop`, `Assets/Scripts/Core/`), so I could test it directly: 49 EditMode tests for the cart, the German price format, when Checkout and Reset are shown, the shopkeeper's lines and the shop activity rule. How to run them: [Tests](#tests).
+**Unit tests.** The cart and checkout logic is plain C# without engine references (`PsyCurio.Shop`, `Assets/Scripts/Core/`), so I could test it directly: 49 EditMode tests for the cart, the German price format, when Checkout and Reset are shown, the shopkeeper's lines and the shop activity rule. A PlayMode smoke test then plays the whole brief in the real scene, and any warning or error logged on the way fails it. How to run them: [Tests](#tests).
 
 **Visual pass.** I turned the grey box into a small German supermarket with a mobile headset budget in mind: CC0 PBR materials, a gondola shelf with filler goods, a checkout with belt and register, baked lighting with probes, and fictional product brands. Gameplay did not change. Every scene change is code in `Assets/Scripts/Editor/VisualPass*.cs`, so it can be reviewed and rerun (`Tools > PsyCurio > Apply Visual Pass`); running it twice gives an identical scene file.
 
@@ -90,7 +90,7 @@ This writes `Builds/Android/PsyCurioShop.apk` (IL2CPP, ARM64, about 57 MB) and l
 
 **Why.** PsyCurio's social phobia module includes a supermarket situation. I wanted to see how this shop could support an exposure session that a therapist controls, so I built a separate layer on top of the core shop. It is a prototype of therapist tooling, not a treatment.
 
-**What it adds** (therapist panel on the left, `T` or the top-left button):
+**What it adds** (therapist panel on the left, `T` or the top-left button; every control explains itself on hover):
 
 - **Queue pressure**: 0 to 3 customers wait in line behind the user, each in a different outfit.
 - **Shopkeeper manner**: Friendly, Neutral or Impatient lines (text only).
@@ -140,12 +140,14 @@ Assets/Scenes/ShopScene.unity         core scene, scene 0 in Build Settings
 Assets/Scripts/                       core runtime (PsyCurio.Shop.Runtime)
 Assets/Scripts/Core/                  plain C# cart, money, lines, activity (PsyCurio.Shop)
 Assets/Scripts/Editor/                visual pass, preview capture, scene stats, build script
-Assets/Tests/EditMode/                core tests
+Assets/Tests/EditMode/                core unit tests
+Assets/Tests/PlayMode/                core smoke test
 Assets/ExposureLab/                   everything of Part 2
     Scenes/ShopScene_ExposureLab.unity    generated lab scene (scene 1)
     Scripts/                              PsyCurio.ExposureLab
     Editor/                               lab scene installer, lab preview capture
-    Tests/                                PsyCurio.ExposureLab.Tests
+    Tests/                                PsyCurio.ExposureLab.Tests (EditMode)
+    Tests/PlayMode/                       lab smoke test
     Settings/ExposureRules.asset          suggestion thresholds and ladder
 docs/screens/core, docs/screens/exposure-lab   preview renders
 ```
@@ -156,16 +158,21 @@ I check this by deleting `Assets/ExposureLab/` in a fresh clone: the project sti
 
 ## Tests
 
-| Assembly | Tests | Covers |
-|---|---|---|
-| `PsyCurio.Shop.Tests.EditMode` (core) | 49 | cart, German prices, button visibility, shopkeeper lines, shop activity |
-| `PsyCurio.ExposureLab.Tests` | 64 | session log and CSV, manner lines, graded exposure engine, chart data, AI dialogue with a fake HTTP client, attention tally, spoken text |
+| Assembly | Mode | Tests | Covers |
+|---|---|---|---|
+| `PsyCurio.Shop.Tests.EditMode` (core) | EditMode | 49 | cart, German prices, button visibility, shopkeeper lines, shop activity |
+| `PsyCurio.ExposureLab.Tests` | EditMode | 66 | session log and CSV, manner lines, graded exposure engine, chart data, AI dialogue with a fake HTTP client, attention tally, spoken text |
+| `PsyCurio.Shop.Tests.PlayMode` (core) | PlayMode | 1 | the whole brief in `ShopScene`: welcome, prices, buying, removing, full counter, receipt, pack up, Reset |
+| `PsyCurio.ExposureLab.Tests.PlayMode` | PlayMode | 1 | the lab scene through its panel: queue pressure, SUDS at checkout and on request, suggestion applied, manner, End session with CSV, chart and summary |
 
-Run them with **Window > General > Test Runner > EditMode > Run All**, or:
+The two smoke tests fail on any warning, error or exception logged while they run, not only on failed assertions. Run everything with **Window > General > Test Runner** (EditMode and PlayMode tabs, Run All), or:
 
 ```
 <Unity> -batchmode -projectPath . -runTests -testPlatform EditMode -testResults ./TestResults/editmode.xml -logFile -
+<Unity> -batchmode -projectPath . -runTests -testPlatform PlayMode -testResults ./TestResults/playmode.xml -logFile -
 ```
+
+**UI layout check.** `Tools > PsyCurio > Capture Review Screens (1080p and 720p)` (and the same entry under Exposure Lab) renders every preview view at 1920x1080 and 1280x720 into `docs/screens/tmp/` and reports text that does not fit its box, UI past the screen edge, content spilling out of its panel and overlapping UI. I look at the renders as well; the check catches what is easy to miss by eye at the second resolution.
 
 ## Performance for mobile VR
 
