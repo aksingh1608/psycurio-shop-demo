@@ -35,7 +35,7 @@ This is the task as briefed, revised after the June review. It lives in `Assets/
 
 **Effects.** A bought item flies from the shelf to its counter slot on an arc with a spin, a particle burst plays when it lands, and there is a whoosh during the flight and a pop on landing and removal (CC0 sounds by Kenney).
 
-**Unit tests.** The cart and checkout logic is plain C# without engine references (`PsyCurio.Shop`, `Assets/Scripts/Core/`), so I could test it directly: 49 EditMode tests for the cart, the German price format, when Checkout and Reset are shown, the shopkeeper's lines and the shop activity rule. A PlayMode smoke test then plays the whole brief in the real scene, and any warning or error logged on the way fails it. How to run them: [Tests](#tests).
+**Unit tests.** The cart and checkout logic is plain C# without engine references (`PsyCurio.Shop`, `Assets/Scripts/Core/`), so I could test it directly: 49 EditMode tests for the cart, the German price format, when Checkout and Reset are shown, the shopkeeper's lines and the shop activity rule. A PlayMode smoke test then plays the whole brief in the real scene, and any warning or error logged on the way fails it. I added this smoke test after the `v3-core` tag, so it lives on `main`; it uses only core code and passes with `Assets/ExposureLab/` deleted. How to run them: [Tests](#tests).
 
 **Visual pass.** I turned the grey box into a small German supermarket with a mobile headset budget in mind: CC0 PBR materials, a gondola shelf with filler goods, a checkout with belt and register, baked lighting with probes, and fictional product brands. Gameplay did not change. Every scene change is code in `Assets/Scripts/Editor/VisualPass*.cs`, so it can be reviewed and rerun (`Tools > PsyCurio > Apply Visual Pass`); running it twice gives an identical scene file.
 
@@ -154,7 +154,7 @@ docs/screens/core, docs/screens/exposure-lab   preview renders
 
 **The rule: core never references the Exposure Lab.** The lab only uses neutral extension points of the shop, which the shop itself does not need: events on `ShopManager` (item added or removed, checkout opened, confirmed or cancelled, counter cleared), an optional `ICheckoutGate` between a confirmed purchase and the goodbye, a replaceable `ShopkeeperLines` set, `ClickManager.WorldInputBlocked`, and `ShopManager.IsIdle` with `ShopManager.Activity.Spoke`. With nothing registered, "Yes, pack it up!" goes straight to the thank-you, wave and counter clear, as in June.
 
-I check this by deleting `Assets/ExposureLab/` in a fresh clone: the project still compiles, the core tests pass, `ShopScene` loads without missing scripts and the Android build succeeds.
+I check this by deleting `Assets/ExposureLab/` in a fresh clone: the project still compiles, the core EditMode tests and the core PlayMode smoke test pass, `ShopScene` loads without missing scripts and the Android build succeeds.
 
 ## Tests
 
