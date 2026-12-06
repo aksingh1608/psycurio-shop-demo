@@ -34,6 +34,11 @@ Both by [Kenney](https://www.kenney.nl), licensed **CC0 1.0 Universal** (license
 | `Assets/Audio/kenney_drawKnife1.ogg` (`drawKnife1.ogg`) | Whoosh while an item flies to the counter | RPG Sound Pack | https://opengameart.org/content/50-rpg-sound-effects | CC0 |
 | `Assets/Audio/kenney_drop_002.ogg` (`drop_002.ogg`) | Pop when an item lands on or leaves the counter | Interface Sounds | https://opengameart.org/content/interface-sounds | CC0 |
 
+## Fonts
+
+- Liberation Sans (`Assets/TextMesh Pro/Fonts/`), the TextMesh Pro default font, SIL Open Font License (license text next to the font).
+- Noto Sans, used only by `Tools/labels/make_labels.py` to render the product labels, SIL Open Font License.
+
 ## Other assets
 
 - Character and animations: [Mixamo](https://www.mixamo.com) (Adobe), see README.
