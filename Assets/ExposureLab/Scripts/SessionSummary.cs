@@ -50,6 +50,7 @@ namespace PsyCurio.ExposureLab
                 ? "<color=#2BB3A3><b>SESSION CHART</b></color>  SUDS (left, 0 to 100), ladder level (right), dashed: suggestion applied, faint: thresholds\n"
                 : "") + (sideNote ?? "");
             canvas.gameObject.SetActive(true);
+            FitCard();
         }
 
         public void Hide()
@@ -111,6 +112,32 @@ namespace PsyCurio.ExposureLab
             return $"{s / 60:00}:{s % 60:00}";
         }
 
+        private RectTransform card;
+        private Vector2Int fittedFor;
+
+        // Refit when the window size changes while the summary is open (after the scalers ran).
+        private void LateUpdate()
+        {
+            var size = new Vector2Int(Screen.width, Screen.height);
+            if (IsOpen && size != fittedFor) { fittedFor = size; FitCard(); }
+        }
+        private const float CardWidth = 1680f, CardHeight = 960f, Margin = 16f;
+
+        /// <summary>
+        /// Centres the card in the space above UI docked to the screen bottom (the shop's hint bar),
+        /// scaled down when that space is smaller than the card, so no line of the hint is cut.
+        /// </summary>
+        public void FitCard()
+        {
+            if (card == null) return;
+            var area = (RectTransform)canvas.transform;
+            float reserve = RuntimeUi.BottomDockedHeight(canvas, transform);
+            float scale = Mathf.Min(1f, (area.rect.height - reserve - 2 * Margin) / CardHeight,
+                (area.rect.width - 2 * Margin) / CardWidth);
+            card.localScale = new Vector3(scale, scale, 1f);
+            card.anchoredPosition = new Vector2(0, reserve * 0.5f);
+        }
+
         private void Build()
         {
             canvas = RuntimeUi.CreateCanvas("Session Summary", 150);
@@ -120,8 +147,9 @@ namespace PsyCurio.ExposureLab
             RuntimeUi.Stretch(dim.rectTransform);
 
             Image card = RuntimeUi.Panel("Card", canvas.transform, Slate);
+            this.card = card.rectTransform;
             RuntimeUi.Place(card.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                Vector2.zero, new Vector2(1680, 960));
+                Vector2.zero, new Vector2(CardWidth, CardHeight));
             RuntimeUi.VerticalLayout(card, 36, 14);
 
             var title = RuntimeUi.Label("Title", card.transform, "SESSION SUMMARY", 40, Teal,

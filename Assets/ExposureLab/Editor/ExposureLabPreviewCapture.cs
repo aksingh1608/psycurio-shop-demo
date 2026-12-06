@@ -21,13 +21,39 @@ namespace PsyCurio.ExposureLab.EditorTools
         private const string OutFolder = "docs/screens/exposure-lab";
 
         [MenuItem("Tools/PsyCurio/Exposure Lab/Capture Preview Screens")]
-        public static void Capture()
+        public static void Capture() => CaptureTo(OutFolder, false);
+
+        /// <summary>
+        /// The same views at 1920x1080 and 1280x720 into docs/screens/tmp/&lt;size&gt;/exposure-lab,
+        /// plus the panel with a tooltip open, with the UI layout check (exit code 1 on any issue):
+        /// -executeMethod PsyCurio.ExposureLab.EditorTools.ExposureLabPreviewCapture.CaptureReview
+        /// </summary>
+        [MenuItem("Tools/PsyCurio/Exposure Lab/Capture Review Screens (1080p and 720p)")]
+        public static void CaptureReview()
+        {
+            UiLayoutCheck.Reset();
+            try
+            {
+                foreach (Vector2Int size in PreviewCapture.ReviewSizes)
+                {
+                    PreviewCapture.SetResolution(size.x, size.y);
+                    CaptureTo(Path.Combine(PreviewCapture.ReviewFolder, $"{size.x}x{size.y}", "exposure-lab"), true);
+                }
+            }
+            finally
+            {
+                PreviewCapture.SetResolution(1920, 1080);
+            }
+            UiLayoutCheck.Finish();
+        }
+
+        private static void CaptureTo(string outFolder, bool review)
         {
             var scene = EditorSceneManager.OpenScene(ShopScenePath, OpenSceneMode.Single);
             GameObject temp = null;
             try
             {
-                Directory.CreateDirectory(OutFolder);
+                Directory.CreateDirectory(outFolder);
                 Camera main = Camera.main;
                 var shop = Object.FindAnyObjectByType<ShopManager>();
                 if (main == null || shop == null) throw new System.Exception("ShopScene needs a Main Camera and a ShopManager");
@@ -51,14 +77,26 @@ namespace PsyCurio.ExposureLab.EditorTools
                 module.Panel.SetOpen(true);
                 module.Panel.RefreshLive();
                 PreviewCapture.ShowOverlayInRenders(main); // after the lab canvases exist
+                module.Panel.FitAboveBottomUi(); // measured on the render target, as at runtime
 
                 // 1. Therapist panel, queue pressure 3, a step-up suggestion waiting for Apply or Dismiss.
-                PreviewCapture.RenderPosed(main, Path.Combine(OutFolder, "panel_queue3.png"));
+                PreviewCapture.RenderPosed(main, Path.Combine(outFolder, "panel_queue3.png"));
+
+                if (review)
+                {
+                    // Hover help of the longest tooltip, beside the panel.
+                    var help = module.Panel.GetComponentsInChildren<UiTooltip>(true);
+                    UiTooltip longest = help[0];
+                    foreach (UiTooltip t in help) if (t.Text.Length > longest.Text.Length) longest = t;
+                    module.Panel.Tooltip.Show(longest);
+                    PreviewCapture.RenderPosed(main, Path.Combine(outFolder, "panel_tooltip.png"));
+                    module.Panel.Tooltip.Hide(longest);
+                }
 
                 // 2. SUDS prompt as the user first sees it (Submit locked until the slider is touched).
                 module.Panel.SetOpen(false);
                 module.Suds.Show(_ => { });
-                PreviewCapture.RenderPosed(main, Path.Combine(OutFolder, "suds.png"));
+                PreviewCapture.RenderPosed(main, Path.Combine(outFolder, "suds.png"));
                 module.Suds.Hide();
 
                 // 3. Summary of a sample session (fixed clock and ID, so the image is reproducible).
@@ -68,9 +106,9 @@ namespace PsyCurio.ExposureLab.EditorTools
                 string folder = "[persistentDataPath]/sessions";
                 module.Summary.Show(sample, $"{folder}/session_{sample.SessionId}.csv", chart,
                     $"{folder}/session_{sample.SessionId}_chart.png", ExposureModule.AttentionNote(SampleAttention()), null);
-                PreviewCapture.RenderPosed(main, Path.Combine(OutFolder, "summary.png"));
+                PreviewCapture.RenderPosed(main, Path.Combine(outFolder, "summary.png"));
 
-                Debug.Log($"[ExposureLabPreviewCapture] Wrote screens to {Path.GetFullPath(OutFolder)}");
+                Debug.Log($"[ExposureLabPreviewCapture] Wrote screens to {Path.GetFullPath(outFolder)}");
             }
             finally
             {

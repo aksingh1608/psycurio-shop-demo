@@ -35,6 +35,42 @@ namespace PsyCurio.ExposureLab
             return canvas;
         }
 
+        /// <summary>
+        /// Height, in <paramref name="own"/>'s units, of screen UI on other canvases that is docked to
+        /// the bottom edge left of <paramref name="rightLimit"/> (in <paramref name="own"/>'s units from
+        /// its left edge), such as the shop's hint bar. Canvases under <paramref name="ignore"/> (the
+        /// lab's own) are not counted. Brings the canvas scale up to date first.
+        /// </summary>
+        public static float BottomDockedHeight(Canvas own, Transform ignore, float rightLimit = float.MaxValue)
+        {
+            if (own.TryGetComponent(out CanvasScaler scaler)) { scaler.enabled = false; scaler.enabled = true; }
+            var ownRect = (RectTransform)own.transform;
+            Camera ownCam = own.renderMode == RenderMode.ScreenSpaceOverlay ? null : own.worldCamera;
+            var corners = new Vector3[4];
+            ownRect.GetWorldCorners(corners);
+            Vector2 screenMin = RectTransformUtility.WorldToScreenPoint(ownCam, corners[0]);
+            Vector2 screenMax = RectTransformUtility.WorldToScreenPoint(ownCam, corners[2]);
+            float pxPerUnit = (screenMax.x - screenMin.x) / Mathf.Max(1f, ownRect.rect.width);
+            float limitPx = rightLimit >= float.MaxValue ? float.MaxValue : screenMin.x + rightLimit * pxPerUnit;
+
+            float top = screenMin.y;
+            foreach (Canvas other in UnityEngine.Object.FindObjectsByType<Canvas>(FindObjectsSortMode.None))
+            {
+                if (!other.isRootCanvas || !other.isActiveAndEnabled || other.renderMode == RenderMode.WorldSpace) continue;
+                if (ignore != null && other.transform.IsChildOf(ignore)) continue;
+                Camera cam = other.renderMode == RenderMode.ScreenSpaceOverlay ? null : other.worldCamera;
+                foreach (Graphic g in other.GetComponentsInChildren<Graphic>())
+                {
+                    if (!g.enabled || g.color.a < 0.02f) continue;
+                    g.rectTransform.GetWorldCorners(corners);
+                    Vector2 min = RectTransformUtility.WorldToScreenPoint(cam, corners[0]);
+                    Vector2 max = RectTransformUtility.WorldToScreenPoint(cam, corners[2]);
+                    if (min.y <= screenMin.y + 2f && min.x < limitPx) top = Mathf.Max(top, max.y);
+                }
+            }
+            return (top - screenMin.y) / pxPerUnit;
+        }
+
         public static void EnsureEventSystem()
         {
             if (EventSystem.current != null || UnityEngine.Object.FindAnyObjectByType<EventSystem>() != null) return;
