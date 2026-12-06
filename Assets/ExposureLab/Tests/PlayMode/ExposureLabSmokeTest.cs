@@ -60,6 +60,15 @@ namespace PsyCurio.ExposureLab.Tests
             Assert.IsTrue(module.Logger.IsRunning, "A session runs from the start");
             Assert.IsFalse(module.Dialogue.Enabled, "AI dialogue is off by default");
             Assert.IsFalse(module.Voice.Enabled, "Voice is off by default");
+            Camera cam = Camera.main;
+            Rect fullRect = cam.rect;
+            float fullFov = cam.fieldOfView;
+            module.Panel.SetOpen(true);
+            yield return null;
+            yield return SplitViewKeepsTheShopClickable(module, cam);
+            module.Panel.SetOpen(false);
+            Assert.AreEqual(fullRect, cam.rect, "Hiding the panel restores the full-screen view");
+            Assert.AreEqual(fullFov, cam.fieldOfView, 0.01f);
             module.Panel.SetOpen(true);
 
             // Stressor: queue pressure 1 through the panel.
@@ -127,6 +136,32 @@ namespace PsyCurio.ExposureLab.Tests
             Assert.AreEqual(0, Count(text, "source=ai"), "Scripted lines only without AI dialogue");
 
             yield return new WaitForSeconds(0.5f);
+        }
+
+        /// <summary>With the panel open the shop camera draws right of it, and every shelf item
+        /// and the speech bubble lie in that view, where a click ray reaches the item.</summary>
+        private static IEnumerator SplitViewKeepsTheShopClickable(ExposureModule module, Camera cam)
+        {
+            Assert.IsTrue(module.View.IsSplit, "Split view while the panel is open");
+            var panel = (RectTransform)Find(module, "Panel").transform;
+            var corners = new Vector3[4];
+            panel.GetWorldCorners(corners);
+            float panelRight = RectTransformUtility.WorldToScreenPoint(null, corners[2]).x;
+            Assert.GreaterOrEqual(cam.pixelRect.xMin, panelRight - 1f, "The shop view starts right of the panel");
+            Assert.AreEqual(Screen.width, cam.pixelRect.xMax, 1f, "The shop view reaches the right edge");
+
+            foreach (ShelfItem item in UnityEngine.Object.FindObjectsByType<ShelfItem>(FindObjectsSortMode.None))
+            {
+                Collider col = item.GetComponent<Collider>();
+                Vector3 p = cam.WorldToScreenPoint(col.bounds.center);
+                Assert.IsTrue(p.z > 0 && cam.pixelRect.Contains(p), $"{item.name} is in the shop view (screen {Screen.width}x{Screen.height}, view {cam.pixelRect}, item at {p}, fov {cam.fieldOfView})");
+                Assert.IsTrue(Physics.Raycast(cam.ScreenPointToRay(p), out RaycastHit hit, 50f) && hit.collider == col,
+                    $"A click on {item.name} reaches it");
+            }
+            var bubble = UnityEngine.Object.FindAnyObjectByType<SpeechBubble>(FindObjectsInactive.Include);
+            Vector3 b = cam.WorldToScreenPoint(bubble.transform.position);
+            Assert.IsTrue(cam.pixelRect.Contains(b), "The speech bubble stays in the shop view");
+            yield return null;
         }
 
         private static IEnumerator Rate(ExposureModule module, int rating)

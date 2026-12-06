@@ -11,7 +11,8 @@ namespace PsyCurio.ExposureLab
     /// <summary>
     /// Therapist control panel, built at runtime. Docked on the left, toggled with the
     /// "Therapist" button or the T key. Dark slate with a teal accent so it is clearly
-    /// separate from the patient view (the shop and the warm SUDS card).
+    /// separate from the patient view (the shop and the warm SUDS card). While it is open the shop
+    /// camera draws right of it (<see cref="SplitView"/>), so it never hides the shop.
     /// </summary>
     public class TherapistPanel : MonoBehaviour
     {
@@ -82,6 +83,7 @@ namespace PsyCurio.ExposureLab
             panel.gameObject.SetActive(open);
             toggleButton.gameObject.SetActive(!open); // the open panel has its own Hide button
             if (open) FitAboveBottomUi();
+            else module.View.Restore();
         }
 
         private Vector2Int fittedFor;
@@ -108,6 +110,12 @@ namespace PsyCurio.ExposureLab
         {
             fittedFor = new Vector2Int(Screen.width, Screen.height);
             panel.offsetMin = new Vector2(0, RuntimeUi.BottomDockedHeight(canvas, transform, Width));
+
+            // Split operator view: the shop camera draws right of the panel (accent bar included).
+            var canvasRect = (RectTransform)canvas.transform;
+            float share = canvasRect.rect.width > 0 ? Width / canvasRect.rect.width : 0f;
+            Rect px = canvas.pixelRect;
+            module.View.SetLeftEdge(share, px.height > 0 ? px.width / px.height : SplitView.ComposedAspect);
         }
 
         /// <summary>Updates the live block now (it also refreshes every frame while the panel is open).</summary>

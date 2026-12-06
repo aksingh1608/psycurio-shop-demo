@@ -54,6 +54,7 @@ namespace PsyCurio.ExposureLab
         public DialogueDirector Dialogue { get; private set; }
         public AttentionTracker Attention { get; private set; }
         public SpokenLines Voice { get; private set; }
+        public SplitView View { get; private set; }
         public Vector3[] QueueSpots => queueSpots;
         /// <summary>Chart of the last ended session and its PNG path (null if not written).</summary>
         public Texture2D LastChart { get; private set; }
@@ -131,6 +132,9 @@ namespace PsyCurio.ExposureLab
             Attention = gameObject.AddComponent<AttentionTracker>();
             Attention.Init(this);
 
+            View = gameObject.AddComponent<SplitView>();
+            View.Init(Camera.main);
+
             Assistant = gameObject.AddComponent<ExposureAssistant>();
             Assistant.Init(this);
 
@@ -142,7 +146,8 @@ namespace PsyCurio.ExposureLab
             Panel.EndSessionPressed += (log, csvPath) =>
                 Summary.Show(log, csvPath, LastChart, LastChartPath, AttentionNote(Attention.LastSession), StartNewSession);
 
-            ClickManager.WorldInputBlocked = BlocksWorldInput.IsPointerOverBlockingUi;
+            // No world clicks through the lab's panels, nor outside the shop view while it is split.
+            ClickManager.WorldInputBlocked = () => BlocksWorldInput.IsPointerOverBlockingUi() || !View.ContainsPointer();
         }
 
         /// <summary>Shows the SUDS prompt before the goodbye. No prompt without a running session

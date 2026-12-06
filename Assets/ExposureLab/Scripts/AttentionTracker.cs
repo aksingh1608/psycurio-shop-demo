@@ -48,7 +48,7 @@ namespace PsyCurio.ExposureLab
         {
             if (module == null || cam == null || Mouse.current == null || !module.Logger.IsRunning) return;
             if (module.Suds.IsOpen || (module.Summary != null && module.Summary.IsOpen)) return;
-            if (BlocksWorldInput.IsPointerOverBlockingUi()) return;
+            if (BlocksWorldInput.IsPointerOverBlockingUi() || !module.View.ContainsPointer()) return;
 
             Ray ray = cam.ScreenPointToRay(Mouse.current.position.ReadValue());
             AttentionRegion region = AttentionRegion.Elsewhere;
