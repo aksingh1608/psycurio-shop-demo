@@ -21,7 +21,19 @@ public static class PreviewCapture
     private const string ScenePath = "Assets/Scenes/ShopScene.unity";
     private const string OutFolder = "docs/screens/core";
     private const string DetailFolder = "Temp/PreviewCapture";
-    private const int Width = 1920, Height = 1080;
+    /// <summary>Render size of every preview; 1920x1080 unless a review run sets another.</summary>
+    public static int Width { get; private set; } = 1920;
+    public static int Height { get; private set; } = 1080;
+
+    /// <summary>Folder for review renders at several sizes (ignored by git).</summary>
+    public const string ReviewFolder = "docs/screens/tmp";
+    public static readonly Vector2Int[] ReviewSizes = { new(1920, 1080), new(1280, 720) };
+
+    public static void SetResolution(int width, int height)
+    {
+        Width = width;
+        Height = height;
+    }
 
     // Same layout as ShopManager.GetReceiptText plus the pack question.
     private static readonly string SampleReceipt =
@@ -31,13 +43,39 @@ public static class PreviewCapture
     private static readonly string[] ReceiptItems = { "Apple", "Apple", "Bottle", "Box", "Can" };
 
     [MenuItem("Tools/PsyCurio/Capture Preview Screens")]
-    public static void Capture()
+    public static void Capture() => CaptureTo(OutFolder);
+
+    /// <summary>
+    /// Renders the previews at 1920x1080 and 1280x720 into docs/screens/tmp/&lt;size&gt;/core and
+    /// logs any UI overlap or clipped text ([UiLayoutCheck] lines; exit code 1 if there is any):
+    /// -executeMethod PreviewCapture.CaptureReview
+    /// </summary>
+    [MenuItem("Tools/PsyCurio/Capture Review Screens (1080p and 720p)")]
+    public static void CaptureReview()
+    {
+        UiLayoutCheck.Reset();
+        try
+        {
+            foreach (Vector2Int size in ReviewSizes)
+            {
+                SetResolution(size.x, size.y);
+                CaptureTo(Path.Combine(ReviewFolder, $"{size.x}x{size.y}", "core"));
+            }
+        }
+        finally
+        {
+            SetResolution(1920, 1080);
+        }
+        UiLayoutCheck.Finish();
+    }
+
+    private static void CaptureTo(string outFolder)
     {
         var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
         var temp = new List<GameObject>();
         try
         {
-            Directory.CreateDirectory(OutFolder);
+            Directory.CreateDirectory(outFolder);
             Directory.CreateDirectory(DetailFolder);
             Camera main = Camera.main;
             if (main == null) throw new System.Exception("No Main Camera in ShopScene");
@@ -46,7 +84,7 @@ public static class PreviewCapture
             // 1. Default: empty counter, welcome line (Shopkeeper.Start).
             SetButtons(false);
             SetBubble(main, "Hey there! Welcome to my shop.");
-            RenderPosed(main, Path.Combine(OutFolder, "wide.png"));
+            RenderPosed(main, Path.Combine(outFolder, "wide.png"));
 
             // 2. Five items on the belt, receipt question, buttons shown (cart has items);
             // during the question Checkout reads "Yes, pack it up!" (ShopManager.BeginCheckout).
@@ -54,7 +92,7 @@ public static class PreviewCapture
             SetButtons(true);
             SetCheckoutLabel("Yes, pack it up!");
             SetBubble(main, SampleReceipt);
-            RenderPosed(main, Path.Combine(OutFolder, "wide_receipt.png"));
+            RenderPosed(main, Path.Combine(outFolder, "wide_receipt.png"));
 
             // Close-ups for review only.
             GameObject shelf = GameObject.Find("Gondola") ?? GameObject.Find("Shelf");
@@ -65,7 +103,7 @@ public static class PreviewCapture
             RenderFrom(main, temp, Path.Combine(DetailFolder, "counter.png"),
                 counter + new Vector3(0.3f, 1.25f, -2.9f), counter + new Vector3(0.6f, 0.75f, 0.5f), 55f);
 
-            Debug.Log($"[PreviewCapture] Wrote screens to {Path.GetFullPath(OutFolder)} and {Path.GetFullPath(DetailFolder)}");
+            Debug.Log($"[PreviewCapture] Wrote screens to {Path.GetFullPath(outFolder)} and {Path.GetFullPath(DetailFolder)}");
         }
         finally
         {
@@ -83,6 +121,7 @@ public static class PreviewCapture
         Canvas.ForceUpdateCanvases();
         Render(main, path); // warm-up: the first frame after posing has stale skinning
         Render(main, path);
+        UiLayoutCheck.Run($"{Width}x{Height} {Path.GetFileName(path)}", uiCamera);
     }
 
     private static Camera uiCamera;
@@ -104,7 +143,7 @@ public static class PreviewCapture
         uiCamera.enabled = false;
         uiCamera.allowHDR = false;
         uiCamera.allowMSAA = false;
-        // A fixed 1920x1080 target from the start, so stretched UI gets the right canvas size
+        // A fixed target of the render size from the start, so stretched UI gets the right canvas size
         // even on canvases that are activated later.
         uiCamera.targetTexture = new RenderTexture(Width, Height, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
         uiCamera.aspect = (float)Width / Height;
